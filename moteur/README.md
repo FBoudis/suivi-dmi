@@ -24,7 +24,7 @@ moteur/
 
 ## Lancer
 
-Dans RStudio (depuis la racine du projet) :
+Dans RStudio (répertoire de travail = racine du dépôt, `04_STREAMLIT/`) :
 
 ```r
 source("moteur/run_extraction.r", encoding = "utf-8")
@@ -84,7 +84,7 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
    deux suivantes). `CIBLE = TRUE` pour le dispositif suivi.
 7. **Âge** à la date de pose (date de naissance EDS).
 
-## Sorties (dossier `technique.dossier_sortie/job_id/`)
+## Sorties (dossier `technique.dossier_sortie/job_id/`, par défaut `../03_LIVRABLES/moteur/` hors dépôt)
 
 | Fichier | Grain | Contenu principal |
 |---|---|---|

@@ -32,7 +32,7 @@
   ],
   "technique": {
     "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
-    "dossier_sortie": "03_LIVRABLES/moteur",
+    "dossier_sortie": "../03_LIVRABLES/moteur",
     "connexions": {"eds": "eds", "cora": "cora"},
     "chunk_documents": 50,
     "workers": 1

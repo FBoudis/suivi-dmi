@@ -14,7 +14,18 @@ Premier cas d'usage : enveloppe antibactérienne **TYRX** (LPP 3412370).
 | `exploration/` | requêtes d'exploration (métadonnées et comptages) |
 | `reference/` | première itération descriptive |
 
-Démarrage rapide (RStudio, racine du dépôt) :
+Emplacement : le dépôt est le dossier `04_STREAMLIT/` d'une demande DIM. Les sorties sont écrites
+à côté, dans `../03_LIVRABLES/moteur/` (hors dépôt).
+
+```
+DIMA 3849/
+├── 01_SOURCES/
+├── 02_TRAVAIL/
+├── 03_LIVRABLES/moteur/   sorties des jobs (hors Git)
+└── 04_STREAMLIT/          ce dépôt
+```
+
+Démarrage rapide (RStudio, répertoire de travail = `04_STREAMLIT/`) :
 
 ```r
 source("moteur/run_extraction.r", encoding = "utf-8")

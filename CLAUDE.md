@@ -14,6 +14,13 @@ L'application doit permettre :
 4. un **détail par IEP et par pose** : séjour (parcours UF, RSS, GHM, DP/DR), frise des poses, indicateurs,
    et **ouverture du CRO** (`documents.HTML_ANNOTE`, à afficher avec `st.components.v1.html`).
 
+## Emplacement
+
+Le dépôt est le dossier `04_STREAMLIT/` de la demande DIMA 3849 (`01_SOURCES/`, `02_TRAVAIL/`, `03_LIVRABLES/`
+sont à côté, **hors dépôt**). Répertoire de travail = racine du dépôt ; les sorties vont dans
+`../03_LIVRABLES/moteur/<job_id>/` (`technique.dossier_sortie`). `../02_TRAVAIL/` contient les scripts
+d'origine (copie dans `reference/`).
+
 ## Architecture
 
 - `moteur/run_extraction.r` : point d'entrée unique. `Rscript moteur/run_extraction.r --config job.json`

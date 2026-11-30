@@ -78,7 +78,7 @@ config_defaut <- function() {
     rubriques_cro = NULL,
     technique = list(
       dbconnect_path = "D:/PackagesR/DBConnect2/main.r",
-      dossier_sortie = "03_LIVRABLES/moteur",
+      dossier_sortie = "../03_LIVRABLES/moteur",
       connexions     = list(eds = "eds", cora = "cora"),
       chunk_documents = 50,
       workers         = 1
