@@ -57,6 +57,11 @@ run_extraction <- function(chemin_config) {
   log_msg("Job ", job_id, " : ", cfg$dispositif$nom, " du ", cfg$perimetre$date_debut, " au ", cfg$perimetre$date_fin)
   ecrire_parquet <- choisir_ecriture_parquet()
 
+  # Garde-fou : le faux DBConnect2 des tests ne doit jamais servir à un vrai lancement
+  if (exists(".MOTEUR_FAUX_DBCONNECT") && !isTRUE(getOption("moteur.autoriser_faux_dbconnect"))) {
+    stop("Le faux DBConnect2 des tests est encore charge dans cette session R. ",
+         "Redemarrer R (Ctrl+Maj+F10) puis relancer.", call. = FALSE)
+  }
   if (!exists("getOracleConnection", mode = "function")) source(cfg$technique$dbconnect_path, encoding = "utf-8")
   cora <- getOracleConnection(cfg$technique$connexions$cora)
   on.exit(try(currentDbDisconnect(cora), silent = TRUE), add = TRUE)

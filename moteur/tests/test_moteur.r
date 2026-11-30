@@ -14,6 +14,7 @@ source(file.path(dossier_tests, "..", "run_extraction.r"), encoding = "utf-8")
 if (!requireNamespace("arrow", quietly = TRUE) && !requireNamespace("nanoparquet", quietly = TRUE))
   options(moteur.ecrire_parquet = function(df, chemin) saveRDS(df, sub("\\.parquet$", ".rds", chemin)))
 
+options(moteur.autoriser_faux_dbconnect = TRUE)
 sortie <- Sys.getenv("MOTEUR_TEST_SORTIE", file.path(tempdir(), "moteur_test"))
 cfg <- jsonlite::fromJSON(file.path(dossier_tests, "..", "config", "tyrx.json"), simplifyVector = FALSE)
 cfg$job_id <- "test"

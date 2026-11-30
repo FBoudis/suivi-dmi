@@ -3,6 +3,8 @@
 # (aucune donnée réelle : IEP 9000xx, IPP 8000xx inventés)
 # =====================================================================
 
+# Marqueur : le moteur refuse de tourner avec ce faux DBConnect2 hors du test
+.MOTEUR_FAUX_DBCONNECT <- TRUE
 getOracleConnection <- function(nom) nom
 currentDbDisconnect <- function(con) invisible(TRUE)
 loadSql <- function(chemin) paste(readLines(chemin, encoding = "UTF-8", warn = FALSE), collapse = "\n")
