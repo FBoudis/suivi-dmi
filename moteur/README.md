@@ -1,0 +1,127 @@
+# Moteur d'extraction « dispositif » (R)
+
+Moteur générique qui, à partir d'une **liste d'IEP**, de **codes LPP** et/ou d'une **recherche dans les CRO**,
+reconstitue les **poses** d'un dispositif médical et les enrichit (séjour, RSS, actes, bloc, CRO, lot).
+Il est piloté par un fichier JSON écrit par le formulaire de l'application Streamlit ; préréglage TYRX fourni.
+
+## Arborescence
+
+```
+moteur/
+├── run_extraction.r     point d'entrée unique
+├── config/tyrx.json     préréglage TYRX (sert de modèle au formulaire)
+├── R/                   fonctions (aucun effet de bord au chargement)
+│   ├── 00_utils.r       journal, statut, lecture/validation de la config, helpers SQL
+│   ├── 10_entrees.r     portes d'entrée : liste d'IEP, LPP, CRO
+│   ├── 20_extraction.r  CORA (séjours/RSS, LPP, bloc, actes, CDAM) et EDS (patients, CRO)
+│   ├── 30_cro.r         lecture des CRO : lignes, rubriques, matériel, lot, HTML annoté
+│   ├── 40_poses.r       construction et enrichissement des poses
+│   ├── 50_controles.r   anomalies
+│   └── 90_export.r      parquet + classeur de relecture
+├── sql/                 une requête par fichier, chargée par loadSql()
+└── tests/               faux DBConnect2 + données fictives + test de bout en bout
+```
+
+## Lancer
+
+Dans RStudio (depuis la racine du projet) :
+
+```r
+source("moteur/run_extraction.r", encoding = "utf-8")
+res <- run_extraction("moteur/config/tyrx.json")
+View(res$poses)
+```
+
+En ligne de commande (c'est ce que fera l'application) :
+
+```
+Rscript moteur/run_extraction.r --config chemin/job.json
+```
+
+Code de sortie 0 si succès, 1 si erreur. Pendant l'exécution, `status.json` (étape, progression, message)
+et `log.txt` sont mis à jour dans le dossier du job. Si la configuration est invalide, `status.json`
+est écrit à côté du fichier de configuration avec la liste des erreurs.
+
+**Prérequis** : DBConnect2, `dplyr tidyr purrr stringr stringi tibble jsonlite readxl readr writexl lubridate`,
+et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est optionnel (lecture des CRO en parallèle).
+
+## Configuration (contrat avec le formulaire)
+
+| Clé | Rôle | TYRX |
+|---|---|---|
+| `job_id` | nom du dossier de sortie (généré par l'application ; sinon horodatage) | |
+| `dispositif.nom` | libellé | `TYRX` |
+| `dispositif.codes_lpp` | codes LPP (7 chiffres) | `3412370` |
+| `dispositif.codes_produit` | codes cherchés dans le texte des CRO | `R220525` |
+| `dispositif.mots_cles` | mots cherchés dans les CRO et les libellés de matériel | `tyrx`, `tyr-x` |
+| `dispositif.regex_code_produit` | format générique des codes produit (extraction de tout le matériel) | `\b[A-Z]\d{6}\b` |
+| `entree.iep` / `entree.fichier_iep` | porte 1 : IEP saisis et/ou fichier xlsx/csv (colonne `IEP` ou 1re colonne) | |
+| `entree.lpp` | porte 2 : séjours ayant consommé un code LPP sur la période | `true` |
+| `entree.cro` | porte 3 : CRO mentionnant un code produit ou un mot-clé | `true` |
+| `perimetre.date_debut` / `date_fin` | période (date de pose) | 2023-01-01 / 2026-12-31 |
+| `perimetre.type_doc_regex` | types de documents lus | `^CRO` (CRO et CRO_ASIP) |
+| `perimetre.exclure_opposition` | exclut les patients de `noyau_eds.patients_opposition` | `false` |
+| `regles.tolerance_jours` | écart maximal pose / intervention bloc / CRO | `3` |
+| `regles.dedoublonner_lpp` | une ligne par séjour x code x date (doublons 2024) | `true` |
+| `motifs` | tableau `categorie` / `regex` appliqué à l'indication (texte en minuscules sans accents) | 6 catégories |
+| `rubriques_cro` | optionnel : tableau `CONCEPT` / `REGEX` des rubriques du CRO (défaut : dictionnaire de 09_parametre_audit.r) | |
+| `technique.*` | chemin DBConnect2, dossier de sortie, noms des connexions, taille des paquets de documents, `workers` | |
+
+## Règles de construction
+
+1. **Pose** = séjour x date. Sources : lignes `TB_LPP` du code (date de consommation, dédoublonnées) et
+   CRO mentionnant le dispositif. Un CRO à moins de `tolerance_jours` d'une pose LPP y est rattaché ;
+   sinon il crée une pose « CRO sans LPP » datée par la rubrique *Date de l'intervention* du CRO
+   (à défaut, la date de signature). Les IEP de la liste sans pose apparaissent en « Séjour sans pose repérée ».
+2. **Intervention bloc** (`TB_INTERVENTION`) : la plus proche de la date de pose dans la tolérance ;
+   à écart égal, celle qui porte des actes classants.
+3. **Actes** : ceux de l'intervention (`NO_INTERVENTION_CCAM`), sinon ceux du séjour réalisés le jour de la pose.
+   Classant et libellé via `CDAM`, joint sur une clé normalisée (7 caractères alphanumériques en majuscules).
+4. **RSS** : celui qui couvre la date de pose (GHM, DP, DR), sinon le RSS unique du séjour. **UF** du mouvement à la date de pose.
+5. **CRO de la pose** : le CRO mentionnant le dispositif le plus proche, sinon le CRO du séjour le plus proche.
+   Indication = rubrique *Indication / Motif*, catégorisée par `motifs`.
+6. **Matériel** : toutes les lignes « code produit | libellé | lot » des CRO (lot sur la même ligne ou l'une des
+   deux suivantes). `CIBLE = TRUE` pour le dispositif suivi.
+7. **Âge** à la date de pose (date de naissance EDS).
+
+## Sorties (dossier `technique.dossier_sortie/job_id/`)
+
+| Fichier | Grain | Contenu principal |
+|---|---|---|
+| `poses.parquet` | pose | statut, sources, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
+| `actes_pose.parquet` | pose x acte | code, libellé, classant, lien (intervention / même jour) |
+| `sejours.parquet` | IEP | portes d'entrée, dates, parcours UF, nb poses, nb CRO, autres DMI en sus |
+| `rss.parquet` | RSS | GHM, DP, DR, dates |
+| `lpp.parquet` | ligne LPP | tous les DMI en sus des séjours |
+| `interventions.parquet`, `actes.parquet` | | données brutes CORA de la population |
+| `documents.parquet` | CRO | métadonnées, texte reconstruit, rubriques clés, **`HTML_ANNOTE`** (affichage du CRO avec dispositif, codes produit et lot surlignés) |
+| `materiel.parquet` | ligne de matériel | code produit, libellé, lot, ligne source |
+| `rubriques.parquet` | rubrique de CRO | concept, libellé, valeur |
+| `liens_cro.parquet` | pose x CRO | CRO mentionnant le dispositif rattachés à chaque pose |
+| `controles.parquet` | constat | anomalies (voir ci-dessous) |
+| `inclusion.parquet` | IEP | porte(s) d'entrée |
+| `<Dispositif> - extraction AAAAMMJJ.xlsx` | | classeur de relecture (sans HTML) |
+| `job.json`, `meta.json`, `status.json`, `log.txt` | | paramètres, volumétrie, suivi |
+
+## Contrôles produits
+
+Lignes LPP en double ; dispositif cité au CRO sans ligne LPP ; LPP sans CRO mentionnant le dispositif ;
+lot non retrouvé ; aucune intervention bloc ; écart pose / intervention ; RSS non rattaché ; aucun acte ;
+aucun acte classant ; IEP introuvable dans CORA ; séjour sans CRO ; erreur d'analyse de CRO ;
+libellés de rubrique non reconnus (pour enrichir le dictionnaire) ; jointure CDAM faible ; patients opposés exclus.
+
+## Tests sans base
+
+```
+Rscript moteur/tests/test_moteur.r
+```
+
+Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 24 vérifications.
+
+## Points à vérifier au premier lancement réel
+
+- **CDAM** : si le contrôle « Jointure actes / CDAM faible » apparaît, regarder le format de `CDAM.CODE_ACTE`.
+- **Unités** : `tb_unite` est jointe sur `id_unite_exec` (actes) et `id_uf_executante` (bloc) ; à confirmer.
+- **Recherche plein texte** : les termes sont passés entre accolades à `CONTAINS` (`{tyr-x}`), ce qui neutralise le tiret.
+- **Volumétrie CRO** : `technique.chunk_documents` règle la taille des paquets (CLOB) ; `workers` > 1 pour paralléliser la lecture.

@@ -1,0 +1,28 @@
+# Sorties et données : jamais dans le dépôt
+03_LIVRABLES/
+01_SOURCES/
+exploration/resultats/
+jobs/
+*.parquet
+*.xlsx
+*.xls
+*.rds
+*.csv
+status.json
+log.txt
+
+# R / RStudio
+.Rhistory
+.RData
+.Rproj.user/
+*.Rproj
+
+# Python / Streamlit
+__pycache__/
+.venv/
+venv/
+.streamlit/secrets.toml
+
+# Divers
+.DS_Store
+Thumbs.db

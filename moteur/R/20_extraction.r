@@ -1,0 +1,108 @@
+# =====================================================================
+# 20_extraction.r : récupération des données pour la population (liste d'IEP)
+# =====================================================================
+
+extraire_sejours <- function(con_cora, iep) {
+  res <- requete(con_cora, charger_sql("cora_sejour_rss"), ":IEP:", iep)
+  res <- assurer_colonnes(res, list(
+    IPP = NA_character_, IEP = NA_character_, DATE_ENTREE = as.POSIXct(NA), DATE_SORTIE = as.POSIXct(NA),
+    RSS = NA_character_, GHM = NA_character_, DP_RSS = NA_character_, DR_RSS = NA_character_,
+    DATE_DEBUT_RSS = as.POSIXct(NA), DATE_FIN_RSS = as.POSIXct(NA), RUM = NA_character_,
+    CHRONO = NA_real_, DATE_DEBUT_MVT = as.POSIXct(NA), DATE_FIN_MVT = as.POSIXct(NA), CODE_UNITE = NA_character_
+  ))
+  res |>
+    mutate(across(c(IPP, IEP, RSS, RUM, CODE_UNITE, GHM, DP_RSS, DR_RSS), as.character),
+           across(c(DATE_ENTREE, DATE_SORTIE, DATE_DEBUT_RSS, DATE_FIN_RSS, DATE_DEBUT_MVT, DATE_FIN_MVT), en_date))
+}
+
+extraire_lpp <- function(con_cora, iep) {
+  res <- requete(con_cora, charger_sql("cora_lpp"), ":IEP:", iep)
+  res <- assurer_colonnes(res, list(
+    IEP = NA_character_, ID_LPP = NA_character_, CODE_LPP = NA_character_, LIB_LPP = NA_character_,
+    DATE_CONSOMMATION = as.POSIXct(NA), HEURE_CONSOMMATION = as.POSIXct(NA), QTE_LPP = NA_real_,
+    PRIX_ACHAT = NA_real_, PRIX_VENTE = NA_real_, FACTURABLE = NA_character_, UF_LPP = NA_character_
+  ))
+  res |>
+    mutate(across(c(IEP, ID_LPP, CODE_LPP, UF_LPP), as.character),
+           DATE_CONSOMMATION = en_date(DATE_CONSOMMATION),
+           across(c(QTE_LPP, PRIX_ACHAT, PRIX_VENTE), as.numeric))
+}
+
+extraire_interventions <- function(con_cora, iep) {
+  res <- requete(con_cora, charger_sql("cora_interventions"), ":IEP:", iep)
+  res <- assurer_colonnes(res, list(
+    IEP = NA_character_, ID_INTERVENTION = NA_character_, NO_INTERVENTION = NA_character_,
+    NO_INTERVENTION_CCAM = NA_character_, DATE_INTERVENTION = as.POSIXct(NA),
+    ENTREE_EN_SALLE = as.POSIXct(NA), DEBUT_INTERVENTION = as.POSIXct(NA), FIN_INTERVENTION = as.POSIXct(NA),
+    SORTIE_EN_SALLE = as.POSIXct(NA), SALLE = NA_character_, TYPE_INTERVENTION = NA_character_,
+    CLASSE_CONTAM = NA_character_, SCORE_ASA = NA_character_, UF_EXECUTANTE = NA_character_
+  ))
+  res |>
+    mutate(across(c(IEP, ID_INTERVENTION, NO_INTERVENTION, NO_INTERVENTION_CCAM, UF_EXECUTANTE), as.character),
+           DATE_INTERVENTION_J = en_date(DATE_INTERVENTION))
+}
+
+# Clé de jointure CCAM : 7 premiers caractères alphanumériques en majuscules
+# (neutralise espaces, suffixes d'activité / phase, casse)
+cle_ccam <- function(x) str_sub(str_remove_all(toupper(as.character(x)), "[^A-Z0-9]"), 1, 7)
+
+extraire_actes <- function(con_cora, iep, cdam) {
+  res <- requete(con_cora, charger_sql("cora_actes"), ":IEP:", iep)
+  res <- assurer_colonnes(res, list(
+    IEP = NA_character_, ID_ACTE = NA_character_, CODE_ACTE = NA_character_, DATE_ACTE = as.POSIXct(NA),
+    HEURE_ACTE = as.POSIXct(NA), NO_INTERVENTION_CCAM = NA_character_, PHASE_ACTE = NA_character_,
+    UF_EXECUTANTE = NA_character_
+  ))
+  res |>
+    mutate(across(c(IEP, ID_ACTE, CODE_ACTE, NO_INTERVENTION_CCAM, UF_EXECUTANTE), as.character),
+           DATE_ACTE = en_date(DATE_ACTE),
+           CLE_CCAM = cle_ccam(CODE_ACTE)) |>
+    # actes CCAM uniquement (4 lettres + 3 chiffres)
+    filter(str_detect(CLE_CCAM, "^[A-Z]{4}[0-9]{3}$")) |>
+    left_join(cdam, by = "CLE_CCAM") |>
+    mutate(ACTE_CLASSANT = coalesce(ACTE_CLASSANT, FALSE))
+}
+
+extraire_cdam <- function(con_cora) {
+  res <- requete(con_cora, charger_sql("cora_cdam"))
+  res <- assurer_colonnes(res, list(CODE_ACTE = NA_character_, CLASSANT = NA_character_, LIBELLE = NA_character_))
+  out <- res |>
+    mutate(CLE_CCAM = cle_ccam(CODE_ACTE),
+           CLASSANT_OUI = toupper(str_trim(coalesce(as.character(CLASSANT), ""))) %in% c("Y", "O", "OUI", "1", "T")) |>
+    filter(nzchar(CLE_CCAM)) |>
+    group_by(CLE_CCAM) |>
+    summarise(LIBELLE_ACTE  = first(na.omit(as.character(LIBELLE))),
+              ACTE_CLASSANT = any(CLASSANT_OUI), .groups = "drop")
+  log_msg("Référentiel CDAM : ", nrow(out), " codes, dont ", sum(out$ACTE_CLASSANT), " classants")
+  out
+}
+
+extraire_patients <- function(con_eds, iep) {
+  res <- requete(con_eds, charger_sql("eds_patients"), ":IEP:", iep)
+  res <- assurer_colonnes(res, list(IEP = NA_character_, IPP = NA_character_, DATENAIS = as.POSIXct(NA),
+                                    SEXE = NA_character_, DATE_DECES = as.POSIXct(NA)))
+  res |>
+    mutate(across(c(IEP, IPP, SEXE), as.character),
+           DATENAIS = en_date(DATENAIS), DATE_DECES = en_date(DATE_DECES)) |>
+    distinct(IEP, .keep_all = TRUE)
+}
+
+extraire_oppositions <- function(con_eds, ipp) {
+  res <- requete(con_eds, charger_sql("eds_opposition"), ":IPP:", ipp)
+  if (is.null(res) || nrow(res) == 0) return(character(0))
+  unique(as.character(res$IPP))
+}
+
+extraire_documents <- function(con_eds, iep, cfg) {
+  sql <- charger_sql("eds_documents", ":TYPE_DOC_REGEX:" = sql_str(cfg$perimetre$type_doc_regex))
+  res <- requete(con_eds, sql, ":IEP:", iep, chunk = cfg$technique$chunk_documents)
+  res <- assurer_colonnes(res, list(
+    ID_ENTREPOT = NA_character_, IEP = NA_character_, IPP = NA_character_, TYPE_DOC = NA_character_,
+    TITRE = NA_character_, CODE_UF = NA_character_, DATESIGNATURE = as.POSIXct(NA),
+    TEXTE = NA_character_, TEXTE_AFFICHAGE = NA_character_
+  ))
+  res |>
+    mutate(across(c(ID_ENTREPOT, IEP, IPP, CODE_UF, TEXTE, TEXTE_AFFICHAGE), as.character),
+           DATESIGNATURE = en_date(DATESIGNATURE)) |>
+    distinct(ID_ENTREPOT, .keep_all = TRUE)
+}

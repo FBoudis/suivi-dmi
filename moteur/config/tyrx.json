@@ -1,0 +1,40 @@
+{
+  "dispositif": {
+    "nom": "TYRX",
+    "codes_lpp": ["3412370"],
+    "codes_produit": ["R220525"],
+    "mots_cles": ["tyrx", "tyr-x"],
+    "regex_code_produit": "\\b[A-Z]\\d{6}\\b"
+  },
+  "entree": {
+    "iep": [],
+    "fichier_iep": null,
+    "lpp": true,
+    "cro": true
+  },
+  "perimetre": {
+    "date_debut": "2023-01-01",
+    "date_fin": "2026-12-31",
+    "type_doc_regex": "^CRO",
+    "exclure_opposition": false
+  },
+  "regles": {
+    "tolerance_jours": 3,
+    "dedoublonner_lpp": true
+  },
+  "motifs": [
+    {"categorie": "Primo-implantation",            "regex": "primo|premiere implantation|implantation initiale|mise en place d (un|une)"},
+    {"categorie": "Changement de boitier / usure", "regex": "changement (de|du) boitier|remplacement (de|du) boitier|usure|fin de vie|epuisement|\\beri\\b"},
+    {"categorie": "Infection / complication",      "regex": "infect|exteriorisation|endocardite|erosion|hematome|deplacement de sonde|dysfonction de sonde"},
+    {"categorie": "Upgrade / resynchronisation",   "regex": "upgrade|resynchronis|\\bcrt\\b|triple chambre|ajout (d une|de) sonde"},
+    {"categorie": "Rythmique ventriculaire / DAI", "regex": "prevention (primaire|secondaire)|tachycardie ventriculaire|fibrillation ventriculaire|mort subite"},
+    {"categorie": "Bradycardie / conduction",      "regex": "\\bbav\\b|bloc auriculo|dysfonction sinusale|bradycardie|maladie de l oreillette"}
+  ],
+  "technique": {
+    "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
+    "dossier_sortie": "03_LIVRABLES/moteur",
+    "connexions": {"eds": "eds", "cora": "cora"},
+    "chunk_documents": 50,
+    "workers": 1
+  }
+}

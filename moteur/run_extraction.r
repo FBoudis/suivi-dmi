@@ -1,0 +1,178 @@
+# =====================================================================
+# Moteur d'extraction "dispositif" : point d'entrée unique
+#
+#   En ligne de commande (appel par l'application) :
+#     Rscript moteur/run_extraction.r --config chemin/vers/job.json
+#
+#   Dans RStudio :
+#     source("moteur/run_extraction.r", encoding = "utf-8")
+#     res <- run_extraction("moteur/config/tyrx.json")
+# =====================================================================
+
+suppressPackageStartupMessages({
+  library(dplyr)
+  library(tidyr)
+  library(purrr)
+  library(stringr)
+  library(stringi)
+  library(tibble)
+})
+
+# Dossier du moteur : fichier en cours de source() (le plus interne), sinon script Rscript
+dossier_moteur <- local({
+  f <- NULL
+  for (i in rev(seq_len(sys.nframe()))) {
+    f <- tryCatch(sys.frame(i)$ofile, error = function(e) NULL)
+    if (!is.null(f)) break
+  }
+  if (is.null(f)) {
+    arg <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+    f <- if (length(arg)) sub("^--file=", "", arg[1]) else "moteur/run_extraction.r"
+  }
+  dirname(normalizePath(f, mustWork = FALSE))
+})
+
+for (f in sort(list.files(file.path(dossier_moteur, "R"), pattern = "\\.r$", full.names = TRUE))) {
+  source(f, encoding = "utf-8")
+}
+
+slug <- function(x) str_replace_all(stri_trans_general(x, "Latin-ASCII"), "[^A-Za-z0-9]+", "_")
+
+run_extraction <- function(chemin_config) {
+  # -------------------------------------------------------------------
+  # Configuration, dossier du job, journal
+  # -------------------------------------------------------------------
+  cfg <- lire_config(chemin_config)
+  valider_config(cfg)
+
+  job_id <- cfg$job_id %||% paste0(format(Sys.time(), "%Y%m%d_%H%M%S"), "_", slug(cfg$dispositif$nom))
+  dossier_job <- file.path(cfg$technique$dossier_sortie, job_id)
+  dir.create(dossier_job, recursive = TRUE, showWarnings = FALSE)
+  log_init(dossier_job)
+  if (normalizePath(chemin_config) != normalizePath(file.path(dossier_job, "job.json"), mustWork = FALSE))
+    file.copy(chemin_config, file.path(dossier_job, "job.json"), overwrite = TRUE)
+  .moteur$dir_sql <- file.path(dossier_moteur, "sql")
+
+  etape("Initialisation", 0)
+  log_msg("Job ", job_id, " : ", cfg$dispositif$nom, " du ", cfg$perimetre$date_debut, " au ", cfg$perimetre$date_fin)
+  ecrire_parquet <- choisir_ecriture_parquet()
+
+  if (!exists("getOracleConnection", mode = "function")) source(cfg$technique$dbconnect_path, encoding = "utf-8")
+  cora <- getOracleConnection(cfg$technique$connexions$cora)
+  on.exit(try(currentDbDisconnect(cora), silent = TRUE), add = TRUE)
+  eds <- getOracleConnection(cfg$technique$connexions$eds)
+  on.exit(try(currentDbDisconnect(eds), silent = TRUE), add = TRUE)
+
+  # -------------------------------------------------------------------
+  # Portes d'entrée
+  # -------------------------------------------------------------------
+  etape("Portes d'entree", 5)
+  e_iep <- entree_iep(cfg)
+  e_lpp <- entree_lpp(cora, cfg)
+  e_cro <- entree_cro(eds, cfg)
+  inclusion <- consolider_inclusion(e_iep, e_lpp, select(e_cro, IEP, SOURCE))
+  log_msg("Population : ", nrow(inclusion), " sejours (", paste(names(table(inclusion$SOURCES_INCLUSION)),
+          table(inclusion$SOURCES_INCLUSION), sep = " = ", collapse = ", "), ")")
+  if (nrow(inclusion) == 0) {
+    set_status("Termine", statut = "termine", progression = 100, message = "Population vide : aucun sejour repere")
+    log_msg("Population vide : fin")
+    return(invisible(NULL))
+  }
+
+  # -------------------------------------------------------------------
+  # Patients et oppositions
+  # -------------------------------------------------------------------
+  etape("Patients", 15)
+  patients <- extraire_patients(eds, inclusion$IEP)
+  nb_opposition <- 0
+  if (isTRUE(cfg$perimetre$exclure_opposition)) {
+    ipp_opp <- extraire_oppositions(eds, patients$IPP)
+    iep_opp <- patients$IEP[patients$IPP %in% ipp_opp]
+    nb_opposition <- length(iep_opp)
+    inclusion <- inclusion |> filter(!IEP %in% iep_opp)
+    patients  <- patients |> filter(!IEP %in% iep_opp)
+    log_msg("Oppositions : ", nb_opposition, " sejour(s) exclu(s)")
+  }
+  iep <- inclusion$IEP
+
+  # -------------------------------------------------------------------
+  # CORA : séjours, LPP, bloc, actes
+  # -------------------------------------------------------------------
+  etape("Sejours et RSS (CORA)", 25)
+  sejours <- extraire_sejours(cora, iep)
+  etape("LPP (CORA)", 35)
+  lpp <- extraire_lpp(cora, iep)
+  etape("Bloc et actes (CORA)", 45)
+  interventions <- extraire_interventions(cora, iep)
+  cdam  <- extraire_cdam(cora)
+  actes <- extraire_actes(cora, iep, cdam)
+  log_msg("CORA : ", n_distinct(sejours$IEP), " sejours, ", nrow(lpp), " lignes LPP, ",
+          nrow(interventions), " interventions, ", nrow(actes), " actes CCAM")
+
+  # -------------------------------------------------------------------
+  # EDS : CRO
+  # -------------------------------------------------------------------
+  etape("Documents operatoires (EDS)", 55)
+  docs <- extraire_documents(eds, iep, cfg)
+  etape("Lecture des CRO", 65)
+  cro <- analyser_documents(docs, cfg)
+  rm(docs)
+
+  # -------------------------------------------------------------------
+  # Poses, contrôles, export
+  # -------------------------------------------------------------------
+  etape("Construction des poses", 85)
+  res <- construire_poses(inclusion, lpp, cro, interventions, actes, sejours, patients, cfg)
+  log_msg("Poses : ", nrow(res$poses), " (", paste(names(table(res$poses$STATUT_POSE)),
+          table(res$poses$STATUT_POSE), sep = " = ", collapse = ", "), ")")
+
+  etape("Controles", 90)
+  ctl <- controles(res, cro, actes, inclusion, cfg, nb_opposition)
+
+  etape("Export", 95)
+  tables <- list(
+    poses         = res$poses,
+    actes_pose    = res$actes_pose,
+    sejours       = res$sejours,
+    rss           = res$rss,
+    lpp           = lpp,
+    interventions = interventions,
+    actes         = actes,
+    documents     = cro$documents,
+    materiel      = cro$materiel,
+    rubriques     = cro$rubriques,
+    liens_cro     = res$liens_cro,
+    controles     = ctl,
+    inclusion     = inclusion
+  )
+  meta <- exporter(tables, dossier_job, cfg, ecrire_parquet)
+
+  set_status("Termine", statut = "termine", progression = 100,
+             message = paste0(nrow(res$poses), " poses, ", nrow(res$sejours), " sejours"))
+  log_msg("Termine en ", meta$duree_s, " s")
+  invisible(c(tables, list(dossier = dossier_job, meta = meta)))
+}
+
+# ---------------------------------------------------------------------
+# Appel en ligne de commande
+# ---------------------------------------------------------------------
+if (sys.nframe() == 0L) {
+  args <- commandArgs(trailingOnly = TRUE)
+  i <- match("--config", args)
+  if (is.na(i) || i == length(args)) {
+    message("Usage : Rscript run_extraction.r --config job.json")
+    quit(status = 2)
+  }
+  ok <- tryCatch({ run_extraction(args[i + 1]); TRUE },
+                 error = function(e) {
+                   # erreur avant création du dossier du job : statut écrit à côté du fichier de config
+                   if (is.null(.moteur$status_file)) {
+                     .moteur$status_file <- file.path(dirname(args[i + 1]), "status.json")
+                     .moteur$t0 <- Sys.time()
+                   }
+                   log_msg("ERREUR : ", conditionMessage(e))
+                   set_status("Erreur", statut = "erreur", message = conditionMessage(e))
+                   FALSE
+                 })
+  quit(status = if (ok) 0 else 1)
+}

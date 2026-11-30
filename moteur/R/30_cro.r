@@ -1,0 +1,428 @@
+# =====================================================================
+# 30_cro.r : lecture des CRO
+#   - reconstruction des lignes (HTML pdftohtml positionné, HTML, texte brut)
+#   - rubriques (indication, date d'intervention, matériel...)
+#   - matériel : code produit | libellé | lot
+#   - HTML annoté pour l'affichage dans l'application
+# Reprend les fonctions de 02_data_management.r et 10_normalisation.r.
+# =====================================================================
+
+# ---------------------------------------------------------------------
+# Dictionnaire des rubriques (libellé normalisé -> concept), modifiable dans la config
+# ---------------------------------------------------------------------
+dico_rubriques_defaut <- function() {
+  data.frame(
+    CONCEPT = c("DATE_INTERVENTION", "ACTE", "INDICATION", "OPERATEUR", "URGENCE", "DEPENDANCE",
+                "SECTEUR", "BLOC", "SALLE", "ANESTHESIE", "MATERIEL", "COMPLICATIONS"),
+    REGEX = c(
+      "^date( de l intervention| d intervention| operatoire)?$",
+      "^(actes?( operatoires?| realises?)?|intervention( realisee)?|geste|procedure|operation)$",
+      "^(indications?( operatoires?)?|motifs?( de l intervention| d hospitalisation)?|diagnostic( pre ?operatoire)?)$",
+      "^(operateurs?|chirurgiens?|operateur principal)$",
+      "^(degre d urgence|urgence|priorite)$",
+      "^dependance$",
+      "^secteur$",
+      "^bloc$",
+      "^salle$",
+      "^(anesthesie|type d anesthesie)$",
+      "^(materiel( implante| utilise)?|dispositifs?( medicaux)?( implantables?)?|dmi|tracabilite( des dmi)?|implants?)$",
+      "^(complications?|incidents?)$"
+    ),
+    stringsAsFactors = FALSE
+  )
+}
+
+# ---------------------------------------------------------------------
+# Normalisation du texte
+# ---------------------------------------------------------------------
+decode_entities <- function(x) {
+  ents <- c("&nbsp;" = " ", "&#160;" = " ", "&amp;" = "&", "&lt;" = "<", "&gt;" = ">",
+            "&quot;" = "\"", "&#39;" = "'", "&apos;" = "'", "&deg;" = "°",
+            "&eacute;" = "é", "&egrave;" = "è", "&ecirc;" = "ê",
+            "&agrave;" = "à", "&acirc;" = "â", "&ccedil;" = "ç",
+            "&ocirc;" = "ô", "&icirc;" = "î", "&ugrave;" = "ù",
+            "&ucirc;" = "û", "&Eacute;" = "É", "&oelig;" = "oe", "&OElig;" = "OE")
+  x <- stri_replace_all_fixed(x, names(ents), ents, vectorize_all = FALSE)
+  x <- str_replace_all(x, "&#(\\d+);", \(m) intToUtf8(as.integer(str_sub(m, 3, -2)), multiple = FALSE))
+  str_replace_all(x, "&#[xX]([0-9a-fA-F]+);", \(m) intToUtf8(strtoi(str_sub(m, 4, -2), 16L), multiple = FALSE))
+}
+
+# Sans accents, casse conservée, espaces et tirets unifiés
+norm_txt <- function(x) {
+  x |>
+    stri_replace_all_fixed("°", "o") |>
+    stri_trans_general("Latin-ASCII") |>
+    str_replace_all("[\\u00a0\\u2000-\\u200B\\u202F\\u205F\\u3000\\t]", " ") |>
+    str_replace_all("[\\u2010-\\u2015\\u2212]", "-") |>
+    str_replace_all("[\\u2018\\u2019\\u02bc]", "'") |>
+    str_squish()
+}
+
+# Pour les comparaisons : minuscules, sans accents ni ponctuation
+norm_cle <- function(x) {
+  x |> norm_txt() |> tolower() |> str_replace_all("[^a-z0-9]+", " ") |> str_squish()
+}
+
+# Petites capitales : "P ACEMAKER - C HANGEMENT" -> "PACEMAKER - CHANGEMENT"
+fix_caps <- function(x) str_replace_all(x, "(^|- )([A-Z]) (?=[A-Z]{2,})", "\\1\\2")
+
+# Petites capitales sur deux cellules : "P" | "ACEMAKER" -> "PACEMAKER"
+recolle_cellules <- function(cells) {
+  cells <- cells[nzchar(cells)]
+  out <- character(0)
+  for (i in seq_along(cells)) {
+    if (i < length(cells) && str_detect(cells[i], "^[A-Z]$") && str_detect(cells[i + 1], "^[A-Z]{2}")) {
+      cells[i + 1] <- paste0(cells[i], cells[i + 1])
+    } else {
+      out <- c(out, cells[i])
+    }
+  }
+  out
+}
+
+# ---------------------------------------------------------------------
+# Reconstruction des lignes
+# ---------------------------------------------------------------------
+html_inutilisable <- function(html) {
+  is.na(html) || !nzchar(html) || str_detect(html, "^\\s*/data/ehop/5_tmp/html/\\d+\\s*$")
+}
+
+extract_positioned_blocks <- function(html) {
+  if (html_inutilisable(html)) return(data.frame())
+  pages <- str_match_all(html, "(?s)<div id=\"page\\d+-div\"[^>]*>(.*?)</div>")[[1]]
+  if (nrow(pages) == 0) return(data.frame())
+  parts <- list()
+  for (i in seq_len(nrow(pages))) {
+    m <- str_match_all(
+      pages[i, 2],
+      "(?s)<p[^>]*style=\"[^\"]*position:absolute;[^\"']*top:([0-9.]+)px;left:([0-9.]+)px;[^\"]*\"[^>]*>(.*?)</p>"
+    )[[1]]
+    if (nrow(m) > 0) {
+      txt <- m[, 4] |>
+        str_replace_all("(?i)<br\\s*/?>", " ") |>
+        str_replace_all("<[^>]+>", " ") |>
+        str_replace_all("\\s+", " ")
+      parts[[length(parts) + 1]] <- data.frame(page = i, top = as.numeric(m[, 2]),
+                                               left = as.numeric(m[, 3]), text = txt,
+                                               stringsAsFactors = FALSE)
+    }
+  }
+  if (length(parts) == 0) return(data.frame())
+  do.call(rbind, parts)
+}
+
+# Blocs -> lignes : regroupement par hauteur (tolérance en px), cellules gauche -> droite
+blocks_to_lines <- function(b, tol = 4) {
+  b <- b[order(b$page, b$top, b$left), ]
+  id <- integer(nrow(b)); cur <- 1L; anc <- b$top[1]; pg <- b$page[1]
+  for (i in seq_len(nrow(b))) {
+    if (b$page[i] != pg || b$top[i] - anc > tol) { cur <- cur + 1L; anc <- b$top[i]; pg <- b$page[i] }
+    id[i] <- cur
+  }
+  vapply(split(seq_len(nrow(b)), id), function(ix) {
+    cells <- fix_caps(norm_txt(decode_entities(b$text[ix][order(b$left[ix])])))
+    paste(recolle_cellules(cells), collapse = " | ")
+  }, character(1), USE.NAMES = FALSE)
+}
+
+html_to_lines <- function(html) {
+  html |>
+    str_replace_all("(?si)<script.*?</script>|<style.*?</style>", " ") |>
+    str_replace_all("(?i)<br\\s*/?>|</(p|div|tr|li|h[1-6])>", "\n") |>
+    str_replace_all("(?i)</t[dh]>", " | ") |>
+    str_replace_all("<[^>]+>", " ") |>
+    decode_entities() |>
+    str_split("\n") |>
+    unlist()
+}
+
+nettoie_lignes <- function(l) {
+  l |>
+    norm_txt() |>
+    fix_caps() |>
+    str_replace_all("\\s*\\|\\s*:", " :") |>
+    str_replace_all(":\\s*\\|\\s*", ": ") |>
+    str_replace_all("^(\\s*\\|\\s*)+|(\\s*\\|\\s*)+$", "") |>
+    str_remove("^[^[:alnum:](\\[]+") |>
+    str_squish()
+}
+
+mode_lecture <- function(html, brut) {
+  if (!html_inutilisable(html)) {
+    if (str_detect(html, "position:absolute") && nrow(extract_positioned_blocks(html)) > 1) return("positionne")
+    return("html")
+  }
+  if (!is.na(brut) && nzchar(brut)) return("texte brut")
+  "vide"
+}
+
+doc_to_lines <- function(html, brut, mode) {
+  l <- switch(mode,
+    "positionne" = blocks_to_lines(extract_positioned_blocks(html)),
+    "html"       = html_to_lines(html),
+    "texte brut" = str_split(brut, "\\r?\\n")[[1]],
+    character(0))
+  l <- nettoie_lignes(l)
+  l[nzchar(l)]
+}
+
+# ---------------------------------------------------------------------
+# Rubriques
+# ---------------------------------------------------------------------
+# Une ligne ouvre une rubrique si elle commence par "Libellé :" ou "Libellé | ..."
+# avec un libellé reconnu, ou si elle se réduit à un libellé reconnu (titre seul).
+# Les lignes suivantes sont rattachées jusqu'au prochain libellé (max 10 lignes).
+detecter_label <- function(ligne, dico) {
+  m <- str_match(ligne, "^([^:|]{2,60}?)\\s*[:|]\\s*(.*)$")
+  cand <- if (!is.na(m[1, 1])) list(label = m[1, 2], valeur = m[1, 3]) else list(label = ligne, valeur = "")
+  cle <- norm_cle(cand$label)
+  hit <- which(vapply(dico$REGEX, \(r) str_detect(cle, r), logical(1)))
+  if (length(hit)) return(list(concept = dico$CONCEPT[hit[1]], label = cand$label, valeur = cand$valeur, connu = TRUE))
+  # libellé inconnu d'allure "titre de rubrique" : court, suivi de ':'
+  # (sauf champs descriptifs d'un dispositif : lot, référence, péremption, quantité...)
+  if (str_detect(cle, "\\b(lot|ref|reference|exp|peremption|quantite|qte|taille|serie|code)\\b")) return(NULL)
+  if (!is.na(m[1, 1]) && str_detect(ligne, "^[^:|]{2,40}:") && str_count(cle, " ") <= 4 && !str_detect(cle, "\\d"))
+    return(list(concept = "AUTRE", label = cand$label, valeur = cand$valeur, connu = FALSE))
+  NULL
+}
+
+decouper_rubriques <- function(lignes, dico, max_suite = 10) {
+  out <- list(); cur <- NULL; n_suite <- 0
+  fermer <- function() if (!is.null(cur)) out[[length(out) + 1]] <<- cur
+  for (i in seq_along(lignes)) {
+    lab <- detecter_label(lignes[i], dico)
+    if (!is.null(lab)) {
+      fermer()
+      cur <- list(N_LIGNE = i, CONCEPT = lab$concept, LABEL = str_squish(lab$label),
+                  VALEUR = str_squish(lab$valeur), CONNU = lab$connu)
+      n_suite <- 0
+    } else if (!is.null(cur) && n_suite < max_suite) {
+      cur$VALEUR <- str_squish(paste(cur$VALEUR, lignes[i]))
+      n_suite <- n_suite + 1
+    }
+  }
+  fermer()
+  if (!length(out)) return(tibble(N_LIGNE = integer(0), CONCEPT = character(0), LABEL = character(0),
+                                  VALEUR = character(0), CONNU = logical(0)))
+  bind_rows(lapply(out, as_tibble))
+}
+
+# ---------------------------------------------------------------------
+# Matériel : code produit | libellé | lot
+# ---------------------------------------------------------------------
+# "LOT", "Lot :", "N de lot", "No lot", "Numero de lot"... suivi d'un identifiant
+regex_lot <- "(?i)\\b(?:n(?:o|umero)?\\.?\\s*(?:de\\s+)?)?lot\\b\\s*(?:n(?:o)?\\.?\\s*)?[:#.]?\\s*([A-Z0-9][A-Z0-9./-]{2,})"
+
+extraire_materiel <- function(lignes, regex_code, codes_produit = character(0)) {
+  motif <- regex_code
+  if (length(codes_produit)) motif <- paste0("(?:", regex_code, ")|(?:\\b(?:", paste(codes_produit, collapse = "|"), ")\\b)")
+  res <- list()
+  for (i in seq_along(lignes)) {
+    pos <- str_locate_all(lignes[i], motif)[[1]]
+    if (nrow(pos) == 0) next
+    for (k in seq_len(nrow(pos))) {
+      code <- str_sub(lignes[i], pos[k, 1], pos[k, 2])
+      fin_seg <- if (k < nrow(pos)) pos[k + 1, 1] - 1 else nchar(lignes[i])
+      seg <- str_sub(lignes[i], pos[k, 2] + 1, fin_seg)
+      lot_m <- str_match(seg, regex_lot)
+      ligne_lot <- i
+      if (!is.na(lot_m[1, 1])) {
+        libelle <- str_sub(seg, 1, str_locate(seg, fixed(lot_m[1, 1]))[1, 1] - 1)
+        lot <- lot_m[1, 2]
+      } else {
+        libelle <- seg; lot <- NA_character_
+        # lot sur une des 2 lignes suivantes (sans nouveau code produit)
+        for (j in seq_len(2)) {
+          if (i + j > length(lignes) || str_detect(lignes[i + j], motif)) break
+          lot_m <- str_match(lignes[i + j], regex_lot)
+          if (!is.na(lot_m[1, 1])) { lot <- lot_m[1, 2]; ligne_lot <- i + j; break }
+        }
+      }
+      libelle <- libelle |> str_replace_all("\\|", " ") |> str_remove_all("^[\\s:;,.-]+|[\\s:;,.-]+$") |> str_squish()
+      res[[length(res) + 1]] <- tibble(N_LIGNE = i, CODE_PRODUIT = code, LIBELLE_PRODUIT = libelle,
+                                       LOT = lot, LIGNE_SOURCE = lignes[i],
+                                       LOT_LIGNE_SUIVANTE = ligne_lot != i)
+    }
+  }
+  if (!length(res)) return(tibble(N_LIGNE = integer(0), CODE_PRODUIT = character(0), LIBELLE_PRODUIT = character(0),
+                                  LOT = character(0), LIGNE_SOURCE = character(0), LOT_LIGNE_SUIVANTE = logical(0)))
+  bind_rows(res)
+}
+
+# ---------------------------------------------------------------------
+# Date d'intervention dans le CRO
+# ---------------------------------------------------------------------
+parse_date_fr <- function(x) {
+  m <- str_match(x, "\\b(\\d{1,2})[/.-](\\d{1,2})[/.-](\\d{2,4})\\b")
+  if (is.na(m[1, 1])) return(as.Date(NA))
+  an <- as.integer(m[1, 4]); if (an < 100) an <- 2000L + an
+  d <- suppressWarnings(as.Date(sprintf("%04d-%02d-%02d", an, as.integer(m[1, 3]), as.integer(m[1, 2]))))
+  if (is.na(d) || an < 2000 || an > 2100) as.Date(NA) else d
+}
+
+date_intervention_cro <- function(rubriques, lignes) {
+  v <- rubriques$VALEUR[rubriques$CONCEPT == "DATE_INTERVENTION"]
+  for (x in v) { d <- parse_date_fr(x); if (!is.na(d)) return(d) }
+  # repli : "date ... jj/mm/aaaa" dans les 30 premières lignes
+  for (x in head(lignes, 30)) {
+    if (str_detect(x, "(?i)\\b(date|le)\\b.{0,30}\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}")) {
+      d <- parse_date_fr(str_extract(x, "(?i)\\b(date|le)\\b.{0,30}\\d{1,2}[/.-]\\d{1,2}[/.-]\\d{2,4}"))
+      if (!is.na(d)) return(d)
+    }
+  }
+  as.Date(NA)
+}
+
+# ---------------------------------------------------------------------
+# Motifs
+# ---------------------------------------------------------------------
+categoriser_motif <- function(texte, motifs) {
+  if (is.na(texte) || !nzchar(texte)) return(NA_character_)
+  if (nrow(motifs) == 0) return("Non categorise")
+  t <- norm_cle(texte)
+  hit <- motifs$categorie[vapply(motifs$regex, \(r) str_detect(t, regex(r, ignore_case = TRUE)), logical(1))]
+  if (length(hit)) paste(unique(hit), collapse = " ; ") else "Non categorise"
+}
+
+# ---------------------------------------------------------------------
+# HTML annoté (surlignage dans les seuls noeuds texte)
+# ---------------------------------------------------------------------
+echapper_regex <- function(x) str_replace_all(x, "([\\^$.|?*+()\\[\\]{}\\\\/-])", "\\\\\\1")
+
+html_echappe <- function(x) x |> str_replace_all("&", "&amp;") |> str_replace_all("<", "&lt;") |> str_replace_all(">", "&gt;")
+
+style_annotation <- paste0(
+  "<style>body{background:#ffffff !important;}",
+  "mark.dispositif{background:#ffd43b;color:#000;font-weight:bold;padding:0 2px;}",
+  "mark.lot{background:#69db7c;color:#000;font-weight:bold;padding:0 2px;}",
+  "mark.produit{background:#a5d8ff;color:#000;padding:0 2px;}</style>"
+)
+
+annoter_html <- function(html, brut, termes) {
+  if (html_inutilisable(html)) {
+    html <- paste0("<html><head></head><body><pre style=\"white-space:pre-wrap;font-family:sans-serif\">",
+                   html_echappe(coalesce(brut, "")), "</pre></body></html>")
+  }
+  html <- str_replace_all(html, "(?si)<script.*?</script>", "")
+  # termes : vecteur nommé terme -> classe (dispositif, lot, produit)
+  termes <- termes[!is.na(names(termes)) & nzchar(names(termes))]
+  termes <- termes[!duplicated(tolower(names(termes)))]
+  if (length(termes)) {
+    t_ord <- names(termes)[order(-nchar(names(termes)))]
+    classe_de <- setNames(unname(termes), tolower(names(termes)))
+    motif <- paste0("(?i)(?<![A-Za-z0-9])(", paste(echapper_regex(t_ord), collapse = "|"), ")(?![A-Za-z0-9])")
+    tags  <- regmatches(html, gregexpr("<[^>]*>", html))[[1]]
+    texte <- regmatches(html, gregexpr("<[^>]*>", html), invert = TRUE)[[1]]
+    texte <- vapply(texte, function(s) {
+      if (!nzchar(s)) return(s)
+      m <- gregexpr(motif, s, perl = TRUE)
+      regmatches(s, m) <- lapply(regmatches(s, m), \(v) sprintf("<mark class=\"%s\">%s</mark>", classe_de[tolower(v)], v))
+      s
+    }, character(1), USE.NAMES = FALSE)
+    html <- paste0(c(rbind(texte, c(tags, ""))), collapse = "")
+  }
+  if (str_detect(html, "(?i)</head>")) sub("(?i)</head>", paste0(style_annotation, "</head>"), html, perl = TRUE)
+  else paste0(style_annotation, html)
+}
+
+# ---------------------------------------------------------------------
+# Analyse d'un document
+# ---------------------------------------------------------------------
+analyser_document <- function(html, brut, cfg) {
+  mode <- mode_lecture(html, brut)
+  lignes <- doc_to_lines(html, brut, mode)
+  dico <- cfg$rubriques_cro
+  rub <- decouper_rubriques(lignes, dico)
+  mat <- extraire_materiel(lignes, cfg$dispositif$regex_code_produit, cfg$dispositif$codes_produit)
+
+  # cible : code produit configuré, ou mot-clé présent dans le libellé
+  mots <- norm_cle(cfg$dispositif$mots_cles)
+  mat <- mat |> mutate(
+    CIBLE = CODE_PRODUIT %in% cfg$dispositif$codes_produit |
+      (length(mots) > 0 & vapply(norm_cle(LIBELLE_PRODUIT), \(l) any(str_detect(l, fixed(mots))), logical(1)))
+  )
+
+  texte_norm <- norm_cle(paste(lignes, collapse = " "))
+  termes_dispo <- c(cfg$dispositif$codes_produit, cfg$dispositif$mots_cles)
+  trouves <- termes_dispo[vapply(norm_cle(termes_dispo), \(t) str_detect(texte_norm, paste0("\\b", t, "\\b")), logical(1))]
+
+  indication <- rub$VALEUR[rub$CONCEPT == "INDICATION" & nzchar(rub$VALEUR)]
+  indication <- if (length(indication)) paste(unique(indication), collapse = " / ") else NA_character_
+
+  termes_html <- c(
+    setNames(rep("dispositif", length(termes_dispo)), termes_dispo),
+    setNames(rep("lot", sum(!is.na(mat$LOT[mat$CIBLE]))), mat$LOT[mat$CIBLE & !is.na(mat$LOT)]),
+    setNames(rep("produit", nrow(mat)), mat$CODE_PRODUIT)
+  )
+
+  list(
+    MODE_LECTURE          = mode,
+    NB_LIGNES             = length(lignes),
+    TEXTE_LIGNES          = paste(lignes, collapse = "\n"),
+    DATE_INTERVENTION_CRO = date_intervention_cro(rub, lignes),
+    MENTION_DISPOSITIF    = length(trouves) > 0 || any(mat$CIBLE),
+    TERMES_TROUVES        = paste(trouves, collapse = ", "),
+    INDICATION            = indication,
+    MOTIF_CATEGORIE       = categoriser_motif(indication, cfg$motifs),
+    LABELS_INCONNUS       = paste(unique(rub$LABEL[!rub$CONNU]), collapse = " ; "),
+    HTML_ANNOTE           = annoter_html(html, brut, termes_html),
+    rubriques             = rub,
+    materiel              = mat
+  )
+}
+
+# Analyse de tous les documents -> documents, rubriques, materiel
+analyser_documents <- function(docs, cfg) {
+  if (nrow(docs) == 0) {
+    documents <- docs |> select(-any_of(c("TEXTE_AFFICHAGE", "TEXTE"))) |>
+      assurer_colonnes(list(MODE_LECTURE = NA_character_, NB_LIGNES = NA_integer_, TEXTE_LIGNES = NA_character_,
+                            DATE_INTERVENTION_CRO = as.Date(NA), MENTION_DISPOSITIF = NA, TERMES_TROUVES = NA_character_,
+                            INDICATION = NA_character_, MOTIF_CATEGORIE = NA_character_, LABELS_INCONNUS = NA_character_,
+                            HTML_ANNOTE = NA_character_, ERREUR_ANALYSE = NA_character_, DATE_DOC = as.Date(NA)))
+    log_msg("CRO analysés : 0")
+    return(list(documents = documents, rubriques = tibble(), materiel = tibble()))
+  }
+  f <- function(h, b) tryCatch(analyser_document(h, b, cfg),
+                               error = function(e) list(ERREUR = conditionMessage(e)))
+  workers <- as.integer(cfg$technique$workers %||% 1)
+  res <- if (workers > 1 && requireNamespace("furrr", quietly = TRUE)) {
+    future::plan(future::multisession, workers = workers)
+    on.exit(future::plan(future::sequential), add = TRUE)
+    furrr::future_map2(docs$TEXTE_AFFICHAGE, docs$TEXTE, f,
+                       .options = furrr::furrr_options(packages = c("dplyr", "stringr", "stringi", "tibble")))
+  } else {
+    purrr::map2(docs$TEXTE_AFFICHAGE, docs$TEXTE, f)
+  }
+
+  scal <- c("MODE_LECTURE", "NB_LIGNES", "TEXTE_LIGNES", "DATE_INTERVENTION_CRO", "MENTION_DISPOSITIF",
+            "TERMES_TROUVES", "INDICATION", "MOTIF_CATEGORIE", "LABELS_INCONNUS", "HTML_ANNOTE")
+  err <- vapply(res, \(r) r$ERREUR %||% NA_character_, character(1))
+  get <- function(nm, defaut) lapply(res, \(r) r[[nm]] %||% defaut)
+
+  documents <- docs |>
+    select(-TEXTE_AFFICHAGE, -TEXTE) |>
+    mutate(
+      MODE_LECTURE          = unlist(get("MODE_LECTURE", NA_character_)),
+      NB_LIGNES             = unlist(get("NB_LIGNES", NA_integer_)),
+      TEXTE_LIGNES          = unlist(get("TEXTE_LIGNES", NA_character_)),
+      DATE_INTERVENTION_CRO = as.Date(unlist(lapply(get("DATE_INTERVENTION_CRO", as.Date(NA)), as.numeric)), origin = "1970-01-01"),
+      MENTION_DISPOSITIF    = unlist(get("MENTION_DISPOSITIF", NA)),
+      TERMES_TROUVES        = unlist(get("TERMES_TROUVES", NA_character_)),
+      INDICATION            = unlist(get("INDICATION", NA_character_)),
+      MOTIF_CATEGORIE       = unlist(get("MOTIF_CATEGORIE", NA_character_)),
+      LABELS_INCONNUS       = unlist(get("LABELS_INCONNUS", NA_character_)),
+      HTML_ANNOTE           = unlist(get("HTML_ANNOTE", NA_character_)),
+      ERREUR_ANALYSE        = err,
+      DATE_DOC              = coalesce(DATE_INTERVENTION_CRO, DATESIGNATURE)
+    )
+
+  ids <- docs$ID_ENTREPOT
+  rubriques <- bind_rows(Map(\(r, id) if (!is.null(r$rubriques) && nrow(r$rubriques)) mutate(r$rubriques, ID_ENTREPOT = id, .before = 1), res, ids))
+  materiel  <- bind_rows(Map(\(r, id) if (!is.null(r$materiel) && nrow(r$materiel)) mutate(r$materiel, ID_ENTREPOT = id, .before = 1), res, ids))
+  if (nrow(materiel)) materiel <- materiel |> left_join(docs |> select(ID_ENTREPOT, IEP), by = "ID_ENTREPOT") |> relocate(IEP, .after = ID_ENTREPOT)
+
+  n_err <- sum(!is.na(err))
+  log_msg("CRO analysés : ", nrow(documents), " (", sum(documents$MENTION_DISPOSITIF, na.rm = TRUE),
+          " mentionnent le dispositif, ", nrow(materiel), " lignes de matériel, ", n_err, " erreur(s))")
+  list(documents = documents, rubriques = rubriques, materiel = materiel)
+}

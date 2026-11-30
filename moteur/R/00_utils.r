@@ -1,0 +1,221 @@
+# =====================================================================
+# 00_utils.r : journal, statut, configuration, helpers SQL
+# =====================================================================
+
+.moteur <- new.env()
+
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
+
+# ---------------------------------------------------------------------
+# Journal et statut (lus par l'application pour suivre l'exécution)
+# ---------------------------------------------------------------------
+
+log_init <- function(dossier_job) {
+  .moteur$log_file    <- file.path(dossier_job, "log.txt")
+  .moteur$status_file <- file.path(dossier_job, "status.json")
+  .moteur$t0          <- Sys.time()
+  writeLines(character(0), .moteur$log_file)
+}
+
+log_msg <- function(...) {
+  msg <- paste0(format(Sys.time(), "%H:%M:%S"), "  ", paste0(...))
+  message(msg)
+  if (!is.null(.moteur$log_file)) cat(msg, "\n", file = .moteur$log_file, append = TRUE, sep = "")
+}
+
+set_status <- function(etape, statut = "en_cours", progression = NULL, message = NULL) {
+  if (is.null(.moteur$status_file)) return(invisible())
+  jsonlite::write_json(
+    list(
+      statut      = statut,
+      etape       = etape,
+      progression = progression,
+      message     = message,
+      debut       = format(.moteur$t0, "%Y-%m-%d %H:%M:%S"),
+      maj         = format(Sys.time(), "%Y-%m-%d %H:%M:%S")
+    ),
+    .moteur$status_file, auto_unbox = TRUE, pretty = TRUE, null = "null"
+  )
+}
+
+etape <- function(nom, progression) {
+  log_msg("== ", nom)
+  set_status(nom, progression = progression)
+}
+
+# ---------------------------------------------------------------------
+# Configuration : valeurs par défaut, lecture, validation
+# Le fichier JSON est écrit par le formulaire de l'application.
+# ---------------------------------------------------------------------
+
+config_defaut <- function() {
+  list(
+    job_id = NULL,
+    dispositif = list(
+      nom                = "Dispositif",
+      codes_lpp          = character(0),
+      codes_produit      = character(0),
+      mots_cles          = character(0),
+      regex_code_produit = "\\b[A-Z]\\d{6}\\b"
+    ),
+    entree = list(
+      iep         = character(0),
+      fichier_iep = NULL,
+      lpp         = TRUE,
+      cro         = TRUE
+    ),
+    perimetre = list(
+      date_debut         = NULL,
+      date_fin           = NULL,
+      type_doc_regex     = "^CRO",
+      exclure_opposition = FALSE
+    ),
+    regles = list(
+      tolerance_jours  = 3,
+      dedoublonner_lpp = TRUE
+    ),
+    motifs = data.frame(categorie = character(0), regex = character(0)),
+    rubriques_cro = NULL,
+    technique = list(
+      dbconnect_path = "D:/PackagesR/DBConnect2/main.r",
+      dossier_sortie = "03_LIVRABLES/moteur",
+      connexions     = list(eds = "eds", cora = "cora"),
+      chunk_documents = 50,
+      workers         = 1
+    )
+  )
+}
+
+lire_config <- function(chemin) {
+  if (!file.exists(chemin)) stop("Fichier de configuration introuvable : ", chemin)
+  brut <- jsonlite::fromJSON(chemin, simplifyVector = TRUE)
+  # tableaux (data.frame) repris tels quels : modifyList les fusionnerait colonne par colonne
+  motifs <- brut$motifs; rubriques <- brut$rubriques_cro
+  brut$motifs <- NULL; brut$rubriques_cro <- NULL
+  cfg  <- utils::modifyList(config_defaut(), brut)
+  cfg$motifs <- motifs
+  cfg$rubriques_cro <- rubriques
+
+  # Normalisation des types
+  cfg$dispositif$codes_lpp     <- str_trim(as.character(unlist(cfg$dispositif$codes_lpp)))
+  cfg$dispositif$codes_produit <- str_trim(as.character(unlist(cfg$dispositif$codes_produit)))
+  cfg$dispositif$mots_cles     <- str_trim(as.character(unlist(cfg$dispositif$mots_cles)))
+  cfg$entree$iep               <- str_trim(as.character(unlist(cfg$entree$iep)))
+  cfg$perimetre$date_debut     <- as.Date(cfg$perimetre$date_debut %||% NA)
+  cfg$perimetre$date_fin       <- as.Date(cfg$perimetre$date_fin %||% NA)
+  cfg$regles$tolerance_jours   <- as.integer(cfg$regles$tolerance_jours)
+  cfg$motifs                   <- if (length(cfg$motifs)) as.data.frame(cfg$motifs) else config_defaut()$motifs
+  if (is.null(cfg$rubriques_cro)) cfg$rubriques_cro <- dico_rubriques_defaut()
+  cfg$rubriques_cro            <- as.data.frame(cfg$rubriques_cro)
+  cfg
+}
+
+regex_valide <- function(x) {
+  !inherits(try(grepl(x, "test", perl = TRUE), silent = TRUE), "try-error")
+}
+
+valider_config <- function(cfg) {
+  err <- character(0)
+  d <- cfg$dispositif; e <- cfg$entree; p <- cfg$perimetre
+
+  if (is.na(p$date_debut) || is.na(p$date_fin)) err <- c(err, "Période : date_debut et date_fin obligatoires (AAAA-MM-JJ).")
+  else if (p$date_debut > p$date_fin) err <- c(err, "Période : date_debut postérieure à date_fin.")
+
+  bad_lpp <- d$codes_lpp[!str_detect(d$codes_lpp, "^\\d{7}$")]
+  if (length(bad_lpp)) err <- c(err, paste0("Codes LPP invalides (7 chiffres attendus) : ", paste(bad_lpp, collapse = ", ")))
+
+  termes <- c(d$codes_produit, d$mots_cles)
+  bad_t <- termes[!str_detect(termes, "^[A-Za-z0-9][A-Za-z0-9 _-]*$")]
+  if (length(bad_t)) err <- c(err, paste0("Codes produit / mots-clés : caractères non autorisés dans ", paste(bad_t, collapse = ", ")))
+
+  a_iep <- length(e$iep) > 0 || !is.null(e$fichier_iep)
+  a_lpp <- isTRUE(e$lpp) && length(d$codes_lpp) > 0
+  a_cro <- isTRUE(e$cro) && length(termes) > 0
+  if (!a_iep && !a_lpp && !a_cro) err <- c(err, "Aucune porte d'entrée exploitable : fournir des IEP, des codes LPP ou des termes à chercher dans les CRO.")
+  if (isTRUE(e$lpp) && length(d$codes_lpp) == 0 && !a_iep && !a_cro) err <- c(err, "Entrée LPP cochée sans code LPP.")
+  if (!is.null(e$fichier_iep) && !file.exists(e$fichier_iep)) err <- c(err, paste0("Fichier d'IEP introuvable : ", e$fichier_iep))
+
+  if (!regex_valide(p$type_doc_regex))       err <- c(err, "Expression des types de documents invalide.")
+  if (!regex_valide(d$regex_code_produit))   err <- c(err, "Expression du format de code produit invalide.")
+  if (is.na(cfg$regles$tolerance_jours) || cfg$regles$tolerance_jours < 0 || cfg$regles$tolerance_jours > 30)
+    err <- c(err, "Tolérance pose / intervention : entier entre 0 et 30 attendu.")
+
+  if (nrow(cfg$motifs) > 0) {
+    if (!all(c("categorie", "regex") %in% names(cfg$motifs))) err <- c(err, "Motifs : colonnes categorie et regex attendues.")
+    else {
+      bad_m <- cfg$motifs$categorie[!vapply(cfg$motifs$regex, regex_valide, logical(1))]
+      if (length(bad_m)) err <- c(err, paste0("Motifs : expression invalide pour ", paste(bad_m, collapse = ", ")))
+    }
+  }
+
+  if (length(err)) stop("Configuration invalide :\n- ", paste(err, collapse = "\n- "), call. = FALSE)
+  invisible(TRUE)
+}
+
+# ---------------------------------------------------------------------
+# Helpers SQL (s'appuient sur DBConnect2 : loadSql, extractData, extractData2)
+# ---------------------------------------------------------------------
+
+sql_date <- function(d) sprintf("to_date('%s', 'YYYY-MM-DD')", format(as.Date(d), "%Y-%m-%d"))
+sql_str  <- function(x) paste0("'", str_replace_all(x, "'", "''"), "'")
+
+# Charge un .sql du dossier sql/ du moteur et remplace les paramètres scalaires
+# (dates, expressions). Les listes (:IEP:, :CODE_LPP:...) restent gérées par extractData.
+charger_sql <- function(nom, ...) {
+  sql <- loadSql(file.path(.moteur$dir_sql, paste0(nom, ".sql")))
+  params <- list(...)
+  for (p in names(params)) sql <- str_replace_all(sql, fixed(p), params[[p]])
+  sql
+}
+
+normaliser_resultat <- function(df) {
+  df <- tibble::as_tibble(df)
+  names(df) <- toupper(names(df))
+  df
+}
+
+# Requête avec liste de valeurs : découpage géré par extractData / extractData2
+requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
+  if (is.null(param)) return(normaliser_resultat(extractData(con, sql)))
+  valeurs <- unique(as.character(valeurs[!is.na(valeurs)]))
+  if (length(valeurs) == 0) return(NULL)
+  res <- if (is.null(chunk)) extractData(con, sql, param, list(valeurs))
+         else extractData2(con, sql, param, list(valeurs), chunk_size = chunk)
+  normaliser_resultat(res)
+}
+
+# Conversion de dates Oracle (POSIXct / Date / texte) en Date
+en_date <- function(x) {
+  if (inherits(x, "Date")) return(x)
+  if (inherits(x, "POSIXt")) return(as.Date(x, tz = ""))
+  x <- as.character(x)
+  out <- suppressWarnings(as.Date(x, tryFormats = c("%Y-%m-%d", "%d/%m/%Y"), optional = TRUE))
+  out
+}
+
+# Garantit la présence de colonnes (tables vides ou requêtes sans résultat)
+assurer_colonnes <- function(df, colonnes) {
+  if (is.null(df)) df <- tibble::tibble()
+  for (c in names(colonnes)) if (!c %in% names(df)) df[[c]] <- rep(colonnes[[c]], nrow(df))
+  df
+}
+
+# Rapprochement par IEP et proximité de dates : pour chaque ligne de x,
+# la ligne de y la plus proche (|écart| <= tolérance). Renvoie x enrichi.
+rapprocher_dates <- function(x, y, date_x, date_y, tol, suffixe_ecart = "ECART_JOURS") {
+  if (is.null(y) || nrow(y) == 0 || nrow(x) == 0) return(x |> mutate(!!suffixe_ecart := NA_real_))
+  x <- x |> mutate(.idx = row_number())
+  m <- x |>
+    select(.idx, IEP, .dx = all_of(date_x)) |>
+    filter(!is.na(.dx)) |>
+    inner_join(y |> mutate(.dy = .data[[date_y]]) |> filter(!is.na(.dy)),
+               by = "IEP", relationship = "many-to-many") |>
+    mutate(!!suffixe_ecart := as.numeric(.dy - .dx)) |>
+    filter(abs(.data[[suffixe_ecart]]) <= tol) |>
+    group_by(.idx) |>
+    arrange(abs(.data[[suffixe_ecart]]), .by_group = TRUE) |>
+    slice(1) |>
+    ungroup() |>
+    select(-IEP, -.dx, -.dy)
+  x |> left_join(m, by = ".idx") |> select(-.idx)
+}

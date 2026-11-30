@@ -1,0 +1,59 @@
+# Test de bout en bout sur données fictives (sans base Oracle)
+#   Rscript moteur/tests/test_moteur.r
+
+dossier_tests <- local({
+  arg <- grep("^--file=", commandArgs(FALSE), value = TRUE)
+  if (length(arg)) dirname(normalizePath(sub("^--file=", "", arg[1]))) else "moteur/tests"
+})
+`%||%` <- function(a, b) if (is.null(a) || length(a) == 0) b else a
+suppressPackageStartupMessages(library(dplyr))
+source(file.path(dossier_tests, "mock_dbconnect.r"), encoding = "utf-8")
+source(file.path(dossier_tests, "..", "run_extraction.r"), encoding = "utf-8")
+
+# Écriture : parquet si arrow/nanoparquet disponible, sinon .rds (test uniquement)
+if (!requireNamespace("arrow", quietly = TRUE) && !requireNamespace("nanoparquet", quietly = TRUE))
+  options(moteur.ecrire_parquet = function(df, chemin) saveRDS(df, sub("\\.parquet$", ".rds", chemin)))
+
+sortie <- Sys.getenv("MOTEUR_TEST_SORTIE", file.path(tempdir(), "moteur_test"))
+cfg <- jsonlite::fromJSON(file.path(dossier_tests, "..", "config", "tyrx.json"), simplifyVector = FALSE)
+cfg$job_id <- "test"
+cfg$entree$iep <- list("900001", "900099")
+cfg$technique$dossier_sortie <- sortie; cfg$technique$workers <- as.integer(Sys.getenv("MOTEUR_WORKERS", "1"))
+chemin <- file.path(tempdir(), "job_test.json")
+jsonlite::write_json(cfg, chemin, auto_unbox = TRUE, pretty = TRUE, null = "null")
+
+res <- run_extraction(chemin)
+
+verif <- function(cond, msg) { cat(if (cond) "OK   " else "ECHEC", msg, "\n"); if (!cond) assign("echecs", echecs + 1, envir = globalenv()) }
+echecs <- 0
+p <- res$poses
+pose <- function(iep) p[p$IEP == iep, ]
+
+verif(nrow(p) == 5, "5 lignes de poses (4 poses + 1 IEP de liste introuvable)")
+verif(pose("900001")$STATUT_POSE == "LPP + CRO", "900001 : LPP + CRO")
+verif(pose("900001")$LOT_CRO == "4711AB", "900001 : lot lu dans le HTML positionne")
+verif(pose("900001")$ACTE_CLASSANT_PRINCIPAL == "DEKA002", "900001 : acte classant via n d'intervention")
+verif(grepl("Changement de boitier", pose("900001")$MOTIF_CATEGORIE), "900001 : motif categorise")
+verif(pose("900001")$AGE_POSE == 78, "900001 : age a la pose")
+verif(pose("900002")$DOUBLON_LPP && pose("900002")$NB_LIGNES_LPP == 2, "900002 : doublon LPP detecte")
+verif(pose("900002")$STATUT_POSE == "LPP sans CRO mentionnant le dispositif", "900002 : LPP sans mention au CRO")
+verif(pose("900002")$ID_INTERVENTION == "I3", "900002 : intervention avec actes classants preferee")
+verif(pose("900002")$RSS == "R2a" && pose("900002")$GHM == "05K141", "900002 : RSS couvrant la date de pose")
+verif(pose("900003")$LOT_CRO == "8812-C", "900003 : lot sur la ligne suivante (texte brut)")
+verif(pose("900003")$ECART_POSE_INTERVENTION == 1, "900003 : intervention a J+1")
+verif(pose("900003")$LIEN_ACTE == "meme_jour", "900003 : actes par repli meme jour")
+verif(pose("900004")$STATUT_POSE == "CRO sans LPP", "900004 : CRO sans LPP")
+verif(pose("900004")$DATE_POSE == as.Date("2025-06-02"), "900004 : date de pose = date d'intervention du CRO")
+verif(pose("900004")$LOT_CRO == "5566", "900004 : lot")
+verif(pose("900099")$STATUT_POSE == "Sejour sans pose reperee", "900099 : IEP de la liste sans pose")
+verif(any(res$controles$CONTROLE == "IEP introuvable dans CORA" & res$controles$IEP == "900099"), "controle IEP introuvable")
+verif(any(res$controles$CONTROLE == "Dispositif cite au CRO sans ligne LPP"), "controle CRO sans LPP")
+verif(all(c("D123456", "R220525") %in% res$materiel$CODE_PRODUIT), "materiel : tous les produits extraits")
+verif(res$materiel$LOT[res$materiel$CODE_PRODUIT == "D123456"] == "X99-7", "materiel : lot d'un autre produit")
+verif(grepl('<mark class="lot">4711AB</mark>', res$documents$HTML_ANNOTE[res$documents$ID_ENTREPOT == "1001"]), "HTML annote : lot surligne")
+verif(grepl('<mark class="dispositif">TYRX</mark>', res$documents$HTML_ANNOTE[res$documents$ID_ENTREPOT == "1004"]), "HTML annote : mot-cle surligne")
+verif(file.exists(file.path(res$dossier, "status.json")) &&
+        jsonlite::fromJSON(file.path(res$dossier, "status.json"))$statut == "termine", "status.json termine")
+
+cat("\n", if (echecs == 0) "Tous les tests passent" else paste(echecs, "echec(s)"), "\n")
+cat("Sorties :", res$dossier, "\n")
