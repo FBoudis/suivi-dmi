@@ -36,7 +36,8 @@ d'origine (copie dans `reference/`).
 
 - **Toutes les requêtes passent par R** avec le package maison **DBConnect2** (hors dépôt, `D:/PackagesR/DBConnect2/main.r`) :
   `getOracleConnection("cora" | "eds")`, `loadSql(chemin)`, `extractData(con, sql, ":PARAM:", list(valeurs))`
-  (découpe les longues listes), `extractData2(..., chunk_size = n)` pour les CLOB, `currentDbDisconnect(con)`.
+  (découpe les longues listes), `currentDbDisconnect(con)`. **Ne pas utiliser `extractData2`** (consigne de Fabio) :
+  les CLOB passent aussi par `extractData`, en petits paquets (`requete(..., chunk = n)`).
 - Une requête par fichier `.sql`, paramètres de liste `:IEP:`, `:CODE_LPP:`, `:IPP:` ; paramètres scalaires
   (`:DATE_DEBUT:`, `:TYPE_DOC_REGEX:`...) remplacés côté R par `charger_sql()`.
 - Colonnes en MAJUSCULES, R tidyverse, pipe natif `|>`, scripts encodés UTF-8 (`source(..., encoding = "utf-8")`).

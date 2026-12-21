@@ -128,4 +128,4 @@ extractData <- function(con, sql, param = NULL, valeurs = NULL) {
   if (id == "cora_lpp_entree") df <- dplyr::distinct(df["IEP"])
   as.data.frame(df)
 }
-extractData2 <- function(con, sql, param, valeurs, chunk_size = 100) extractData(con, sql, param, valeurs)
+extractData2 <- function(...) stop("extractData2 ne doit pas etre utilise par le moteur")

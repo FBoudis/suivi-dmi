@@ -178,7 +178,7 @@ valider_config <- function(cfg) {
 }
 
 # ---------------------------------------------------------------------
-# Helpers SQL (s'appuient sur DBConnect2 : loadSql, extractData, extractData2)
+# Helpers SQL (s'appuient sur DBConnect2 : loadSql, extractData)
 # ---------------------------------------------------------------------
 
 sql_date <- function(d) sprintf("to_date('%s', 'YYYY-MM-DD')", format(as.Date(d), "%Y-%m-%d"))
@@ -246,9 +246,7 @@ requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
   # Un paquet encore en erreur après reconnexion est recoupé en deux, jusqu'à une valeur ;
   # une valeur seule en erreur est journalisée, ignorée et remontée dans les contrôles.
   executer <- function(v) {
-    r <- tenter(function(cx)
-      if (is.null(chunk)) extractData(cx, sql, param, list(v))
-      else extractData2(cx, sql, param, list(v), chunk_size = min(chunk, length(v))))
+    r <- tenter(function(cx) extractData(cx, sql, param, list(v)))
     if (inherits(r, "error")) {
       if (length(v) == 1) {
         log_msg("ERREUR requete ignoree pour la valeur ", v, " : ", conditionMessage(r))
