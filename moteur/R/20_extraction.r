@@ -113,8 +113,43 @@ extraire_documents <- function(con_eds, iep, cfg) {
     mutate(across(c(ID_ENTREPOT, TEXTE, TEXTE_AFFICHAGE), as.character)) |>
     distinct(ID_ENTREPOT, .keep_all = TRUE)
 
+  # 3) Documents restés en erreur : relecture par morceaux de 1000 caractères
+  en_erreur <- intersect(.moteur$valeurs_en_erreur, setdiff(meta$ID_ENTREPOT, textes$ID_ENTREPOT))
+  if (length(en_erreur)) {
+    log_msg("Relecture par morceaux de ", length(en_erreur), " document(s) en erreur")
+    secours <- lapply(en_erreur, lire_document_morceaux, con_eds = con_eds)
+    ok <- Filter(Negate(is.null), secours)
+    if (length(ok)) {
+      textes <- bind_rows(textes, bind_rows(ok))
+      .moteur$valeurs_en_erreur <- setdiff(.moteur$valeurs_en_erreur, bind_rows(ok)$ID_ENTREPOT)
+    }
+    log_msg("  relus : ", length(ok), " / ", length(en_erreur))
+  }
+
   res <- meta |> inner_join(textes, by = "ID_ENTREPOT")
   if (nrow(res) < nrow(meta))
     log_msg("Documents sans texte recupere (pas de texte EDS ou erreur) : ", nrow(meta) - nrow(res))
   res
+}
+
+
+# Lecture d'un document par morceaux (texte brut puis HTML), pour les CLOB qui ne passent pas d'un bloc
+lire_document_morceaux <- function(id, con_eds) {
+  lire <- function(colonne) {
+    sql <- charger_sql("eds_document_morceaux", ":COLONNE:" = colonne)
+    m <- tryCatch(extractData(connexion(con_eds), sql, ":ID_DOC:", list(id)), error = function(e) e)
+    if (inherits(m, "error")) {
+      log_fichier("  morceaux ", colonne, " en erreur pour ", id, " : ", conditionMessage(m))
+      if (is.character(con_eds) && !is.null(.moteur$cons[[con_eds]])) reconnecter(con_eds)
+      return(NA_character_)
+    }
+    m <- normaliser_resultat(m)
+    if (!nrow(m)) return(NA_character_)
+    m <- m[order(as.integer(m$NUM_MORCEAU)), ]
+    paste(coalesce(as.character(m$MORCEAU), ""), collapse = "")
+  }
+  texte <- lire("et.texte")
+  html  <- lire("ee.texte_affichage")
+  if (is.na(texte) && is.na(html)) return(NULL)
+  tibble(ID_ENTREPOT = as.character(id), TEXTE = texte, TEXTE_AFFICHAGE = html)
 }

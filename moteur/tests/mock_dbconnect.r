@@ -118,6 +118,14 @@ extractData <- function(con, sql, param = NULL, valeurs = NULL) {
   restants <- setdiff(unique(stringr::str_extract_all(sql, ":[A-Z_]+:")[[1]]), param %||% character(0))
   if (length(restants)) stop("Parametres non remplaces dans ", id, " : ", paste(restants, collapse = ", "))
   .appels_sql[[length(.appels_sql) + 1]] <<- list(id = id, con = con, sql = sql, n = length(unlist(valeurs)))
+  if (identical(id, "eds_document_morceaux")) {
+    colonne <- if (grepl("et.texte c", sql, fixed = TRUE)) "TEXTE" else "TEXTE_AFFICHAGE"
+    d <- mock$eds_documents[mock$eds_documents$ID_ENTREPOT %in% unlist(valeurs), ]
+    if (!nrow(d) || is.na(d[[colonne]][1])) return(data.frame())
+    x <- d[[colonne]][1]; deb <- seq(1, max(1, nchar(x)), by = 1000)
+    return(data.frame(ID_ENTREPOT = d$ID_ENTREPOT[1], NUM_MORCEAU = seq_along(deb),
+                      MORCEAU = substring(x, deb, pmin(deb + 999, nchar(x)))))
+  }
   df <- mock[[id]]
   if (is.null(df)) stop("Pas de donnees fictives pour ", id)
   if (!is.null(param)) {
