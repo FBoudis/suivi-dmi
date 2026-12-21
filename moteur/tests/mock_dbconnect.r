@@ -81,7 +81,7 @@ mock <- list(
     CLASSE_CONTAM = c("1", "1", "1", "3", "1"), SCORE_ASA = c("3", NA, "2", "3", "2"),
     UF_EXECUTANTE = "2190"
   ),
-  cora_cdam = tibble(CODE_ACTE = c("DEKA001 ", "deka002", "DELF014-1", "ZZQK002", "YYYY300"),
+  cora_ccam_ref = tibble(CODE_ACTE = c("DEKA001 ", "deka002", "DELF014-1", "ZZQK002", "YYYY300"),
                      CLASSANT = c("Y", "Y", "Y", NA, NA),
                      LIBELLE = c("Pose stimulateur (fictif)", "Changement boitier (fictif)", "Pose sonde (fictif)", "Radio (fictif)", "Supplement (fictif)")),
   cora_actes = tibble(

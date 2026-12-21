@@ -13,7 +13,7 @@ moteur/
 ├── R/                   fonctions (aucun effet de bord au chargement)
 │   ├── 00_utils.r       journal, statut, lecture/validation de la config, helpers SQL
 │   ├── 10_entrees.r     portes d'entrée : liste d'IEP, LPP, CRO
-│   ├── 20_extraction.r  CORA (séjours/RSS, LPP, bloc, actes, CDAM) et EDS (patients, CRO)
+│   ├── 20_extraction.r  CORA (séjours/RSS, LPP, bloc, actes, référentiel CCAM) et EDS (patients, CRO)
 │   ├── 30_cro.r         lecture des CRO : lignes, rubriques, matériel, lot, HTML annoté
 │   ├── 40_poses.r       construction et enrichissement des poses
 │   ├── 50_controles.r   anomalies
@@ -81,7 +81,7 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 2. **Intervention bloc** (`TB_INTERVENTION`) : la plus proche de la date de pose dans la tolérance ;
    à écart égal, celle qui porte des actes classants.
 3. **Actes** : ceux de l'intervention (`NO_INTERVENTION_CCAM`), sinon ceux du séjour réalisés le jour de la pose.
-   Classant et libellé via `CDAM`, joint sur une clé normalisée (7 caractères alphanumériques en majuscules).
+   Classant et libellé via `CORA_CCAM.CCAM_NV` (et non `CORA_REC.CDAM`, ancien catalogue des actes), joint sur une clé normalisée (7 caractères alphanumériques en majuscules).
 4. **RSS** : celui qui couvre la date de pose (GHM, DP, DR), sinon le RSS unique du séjour. **UF** du mouvement à la date de pose.
 5. **CRO de la pose** : le CRO mentionnant le dispositif le plus proche, sinon le CRO du séjour le plus proche.
    Indication = rubrique *Indication / Motif*, catégorisée par `motifs`.
@@ -118,7 +118,7 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 Lignes LPP en double ; dispositif cité au CRO sans ligne LPP ; LPP sans CRO mentionnant le dispositif ;
 lot non retrouvé ; aucune intervention bloc ; écart pose / intervention ; RSS non rattaché ; aucun acte ;
 aucun acte classant ; IEP introuvable dans CORA ; séjour sans CRO ; erreur d'analyse de CRO ;
-libellés de rubrique non reconnus (pour enrichir le dictionnaire) ; jointure CDAM faible ; patients opposés exclus.
+libellés de rubrique non reconnus (pour enrichir le dictionnaire) ; jointure référentiel CCAM faible ; patients opposés exclus.
 
 ## Tests sans base
 
@@ -131,7 +131,7 @@ lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 31 vérif
 
 ## Points à vérifier au premier lancement réel
 
-- **CDAM** : si le contrôle « Jointure actes / CDAM faible » apparaît, regarder le format de `CDAM.CODE_ACTE`.
+- **Référentiel CCAM** : `CORA_CCAM.CCAM_NV` (`CODE`, `CLASSANT`, `LIBELLE_LONG`). `CORA_REC.CDAM` est l ancien Catalogue des actes médicaux (codes `N032`...), inutilisable pour la CCAM.
 - **Unités** : `tb_unite` est jointe sur `id_unite_exec` (actes) et `id_uf_executante` (bloc) ; à confirmer.
 - **Recherche plein texte** : les termes sont passés entre accolades à `CONTAINS` (`{tyr-x}`), ce qui neutralise le tiret.
 - **Volumétrie CRO** : `technique.chunk_documents` règle la taille des paquets (CLOB) ; `workers` > 1 pour paralléliser la lecture.

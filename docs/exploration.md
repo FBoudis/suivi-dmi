@@ -12,7 +12,7 @@ agrégés ont été remontés ; aucune donnée patient.
 | Lot du dispositif | **CRO uniquement** | Extraction texte : code produit, libellé, lot |
 | Bloc | `CORA_REC.TB_INTERVENTION` | 70 000 à 80 000 interventions / an ; ~90 % avec `NO_INTERVENTION_CCAM` ; heures, salle, ASA, classe de contamination |
 | Actes | `CORA_REC.TB_ACTE` | `CODE_ACTE`, `DATE_ACTE`, `NO_INTERVENTION_CCAM` ; 88 % des interventions depuis 2024 ont des actes liés |
-| Acte classant | `CORA_REC.CDAM` | `CODE_ACTE`, `CLASSANT` (`Y` : ~4 700 codes), `LIBELLE`. **La jointure directe sur `CODE_ACTE` a échoué** (format différent) : clé normalisée dans le moteur, à vérifier |
+| Acte classant | `CORA_CCAM.CCAM_NV` | `CODE`, `CLASSANT`, `LIBELLE_COURT`, `LIBELLE_LONG`. **Correction du 21/12** : `CORA_REC.CDAM` est l ancien Catalogue des actes médicaux (codes `N032`...), pas la CCAM, d où l échec de la jointure |
 | DP / DR / GHM | CORA (`tb_synth_rss`) | Le thésaurus PMSI de l'EDS a `DP_RSS` / `DR_RSS` vides |
 | CRO | EDS `EHOP_ENTREPOT` + `EHOP_TEXTE` | Types `CRO_ASIP` (829 000) et `CRO` (452 000) ; `DATESIGNATURE` disponible |
 | Dates de documents | `EDBM_ZDOC.EHOP_DOC_SOURCE` | `DATA_EDS.DOCUMENT_EHOP_SRC` non visible avec le compte actuel |

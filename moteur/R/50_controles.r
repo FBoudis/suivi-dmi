@@ -53,8 +53,8 @@ controles <- function(res, cro, actes, inclusion, cfg, nb_opposition = 0) {
     couv <- mean(!is.na(actes$LIBELLE_ACTE))
     if (couv < 0.5) glob[[length(glob) + 1]] <- tibble(
       NIVEAU = "global", POSE_ID = NA_character_, IEP = NA_character_, ID_ENTREPOT = NA_character_,
-      CONTROLE = "Jointure actes / CDAM faible",
-      DETAIL = sprintf("%.0f%% des actes ont un libelle CDAM : indicateur classant peu fiable", 100 * couv))
+      CONTROLE = "Jointure actes / referentiel CCAM faible",
+      DETAIL = sprintf("%.0f%% des actes ont un libelle CCAM : indicateur classant peu fiable", 100 * couv))
   }
   if (nb_opposition > 0) glob[[length(glob) + 1]] <- tibble(
     NIVEAU = "global", POSE_ID = NA_character_, IEP = NA_character_, ID_ENTREPOT = NA_character_,

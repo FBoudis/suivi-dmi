@@ -64,7 +64,7 @@ extraire_actes <- function(con_cora, iep, cdam) {
 }
 
 extraire_cdam <- function(con_cora) {
-  res <- requete(con_cora, charger_sql("cora_cdam"))
+  res <- requete(con_cora, charger_sql("cora_ccam_ref"))
   res <- assurer_colonnes(res, list(CODE_ACTE = NA_character_, CLASSANT = NA_character_, LIBELLE = NA_character_))
   out <- res |>
     mutate(CLE_CCAM = cle_ccam(CODE_ACTE),
@@ -73,7 +73,7 @@ extraire_cdam <- function(con_cora) {
     group_by(CLE_CCAM) |>
     summarise(LIBELLE_ACTE  = first(na.omit(as.character(LIBELLE))),
               ACTE_CLASSANT = any(CLASSANT_OUI), .groups = "drop")
-  log_msg("Référentiel CDAM : ", nrow(out), " codes, dont ", sum(out$ACTE_CLASSANT), " classants")
+  log_msg("Référentiel CCAM (CCAM_NV) : ", nrow(out), " codes, dont ", sum(out$ACTE_CLASSANT), " classants")
   out
 }
 
