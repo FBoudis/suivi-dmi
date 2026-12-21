@@ -388,10 +388,16 @@ analyser_documents <- function(docs, cfg) {
   res <- if (workers > 1 && requireNamespace("furrr", quietly = TRUE)) {
     future::plan(future::multisession, workers = workers)
     on.exit(future::plan(future::sequential), add = TRUE)
-    furrr::future_map2(docs$TEXTE_AFFICHAGE, docs$TEXTE, f,
+    log_msg("  Lecture de ", nrow(docs), " CRO en parallele sur ", workers, " processus (barre dans la console R)")
+    furrr::future_map2(docs$TEXTE_AFFICHAGE, docs$TEXTE, f, .progress = TRUE,
                        .options = furrr::furrr_options(packages = c("dplyr", "stringr", "stringi", "tibble")))
   } else {
-    purrr::map2(docs$TEXTE_AFFICHAGE, docs$TEXTE, f)
+    progres_debut(nrow(docs), "CRO lus")
+    lapply(seq_len(nrow(docs)), function(i) {
+      r <- f(docs$TEXTE_AFFICHAGE[[i]], docs$TEXTE[[i]])
+      progres(i)
+      r
+    })
   }
 
   scal <- c("MODE_LECTURE", "NB_LIGNES", "TEXTE_LIGNES", "DATE_INTERVENTION_CRO", "MENTION_DISPOSITIF",

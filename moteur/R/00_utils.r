@@ -40,7 +40,32 @@ set_status <- function(etape, statut = "en_cours", progression = NULL, message =
 
 etape <- function(nom, progression) {
   log_msg("== ", nom)
+  .moteur$etape_courante <- nom
+  .moteur$progression_courante <- progression
   set_status(nom, progression = progression)
+}
+
+# Avancement à l'intérieur d'une étape longue : une ligne de journal environ tous les 5 %
+# (et au moins toutes les 30 secondes), avec estimation du temps restant ; status.json mis à jour.
+progres_debut <- function(n, quoi) {
+  .moteur$pg <- list(n = n, quoi = quoi, t0 = Sys.time(), dernier = Sys.time(),
+                     pas = max(1L, as.integer(ceiling(n / 20))))
+  log_msg("  ", quoi, " : 0 / ", n)
+}
+progres <- function(i) {
+  pg <- .moteur$pg
+  if (is.null(pg)) return(invisible())
+  maintenant <- Sys.time()
+  if (i < pg$n && i %% pg$pas != 0 && difftime(maintenant, pg$dernier, units = "secs") < 30) return(invisible())
+  ecoule <- as.numeric(difftime(maintenant, pg$t0, units = "secs"))
+  reste <- if (i > 0) ecoule / i * (pg$n - i) else NA
+  fmt <- function(s) if (is.na(s)) "?" else if (s < 90) paste0(round(s), " s") else paste0(round(s / 60, 1), " min")
+  msg <- paste0(pg$quoi, " : ", i, " / ", pg$n, " (", round(100 * i / pg$n), " %), ecoule ", fmt(ecoule),
+                if (i < pg$n) paste0(", reste ~", fmt(reste)) else "")
+  log_msg("  ", msg)
+  set_status(.moteur$etape_courante %||% "", progression = .moteur$progression_courante, message = msg)
+  .moteur$pg$dernier <- maintenant
+  invisible()
 }
 
 # ---------------------------------------------------------------------
@@ -238,9 +263,11 @@ requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
     list(normaliser_resultat(r))
   }
   n <- length(paquets)
+  if (n > 1) progres_debut(n, paste0("Paquets ", param))
   res <- unlist(lapply(seq_len(n), function(i) {
-    if (n >= 20 && i %% 20 == 0) log_msg("  paquet ", i, " / ", n)
-    executer(paquets[[i]])
+    r <- executer(paquets[[i]])
+    if (n > 1) progres(i)
+    r
   }), recursive = FALSE)
   res <- Filter(Negate(is.null), res)
   if (length(res) == 0) return(NULL)
