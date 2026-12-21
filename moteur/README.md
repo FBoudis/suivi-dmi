@@ -90,7 +90,10 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
    sinon « lot » sur l'une des 2 lignes suivantes. `CONFIANCE_LOT` : **Fiable** (format attendu, même ligne,
    un seul lot), **A verifier** (format inattendu, ligne suivante ou plusieurs lots), **Absent**, ou sans CRO.
    Formats réels rencontrés : `1 | 81414 | #TREILLIS LARGE ANTIBACT ABSORB TYRX CMRM6133INT* | CMRM6133INT Lot : R220525`,
-   `10/01/2024 | 11:01 | TYRX 7.4CM X 8.5CM - lot R220525`, `05/01/2024 | 09:08 | ENVELOPPE ANTIBACTERIENNE - R220525`.
+   `10/01/2024 | 11:01 | TYRX 7.4CM X 8.5CM - lot R220525`, `05/01/2024 | 09:08 | ENVELOPPE ANTIBACTERIENNE - R220525`,
+   `Enveloppe tyrex - r123456`, `NoR123456`, `LotR123456`, code-barres `]C...R123456` (lot lu sans tenir compte de la casse,
+   rendu en majuscules). Un lot n'est jamais emprunté à une ligne suivante qui décrit elle-même le dispositif.
+   « Absent » distingue une ligne de traçabilité sans lot d'une simple mention du dispositif dans le récit opératoire.
    Le reste du matériel (autres produits) est extrait avec `regex_code_produit` (`CIBLE = FALSE`).
 7. **Âge** à la date de pose (date de naissance EDS).
 
@@ -127,7 +130,7 @@ Rscript moteur/tests/test_moteur.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 31 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 34 vérifications.
 
 ## Points à vérifier au premier lancement réel
 

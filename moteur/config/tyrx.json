@@ -5,7 +5,7 @@
     "codes_produit": ["CMRM6133INT", "CMRM6122INT"],
     "mots_cles": ["tyrx", "tyr-x"],
     "lots_suivis": ["R220525"],
-    "marqueurs_ligne": ["treillis.*antibact", "envelop.*antibact"],
+    "marqueurs_ligne": ["treillis.*antibact", "envelop.*antibact", "envelop.*antibio", "\\btyrex\\b"],
     "regex_lot": "R\\d{6}",
     "regex_code_produit": "\\b[A-Z]{2,6}\\d[A-Z0-9]{2,}\\b"
   },

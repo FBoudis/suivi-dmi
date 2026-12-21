@@ -274,33 +274,40 @@ extraire_materiel <- function(lignes, regex_code, codes_produit = character(0)) 
 extraire_lignes_dispositif <- function(lignes, d) {
   vide <- tibble(N_LIGNE = integer(0), CODE_PRODUIT = character(0), LIBELLE_PRODUIT = character(0),
                  LOT = character(0), LIGNE_SOURCE = character(0), LOT_LIGNE_SUIVANTE = logical(0),
-                 LOT_MOT_LOT = logical(0), LOT_FORMAT_OK = logical(0), REPERE_PAR = character(0), CIBLE = logical(0))
+                 LOT_MOT_LOT = logical(0), LOT_FORMAT_OK = logical(0), LIGNE_TRACABILITE = logical(0),
+                 REPERE_PAR = character(0), CIBLE = logical(0))
   if (!length(lignes)) return(vide)
   refs <- d$codes_produit; mots <- norm_cle(d$mots_cles); marq <- d$marqueurs_ligne
   fmt_lot <- if (nzchar(d$regex_lot %||% "")) d$regex_lot else "[A-Z0-9][A-Z0-9./-]{2,}"
-  re_lot_mot <- paste0("(?i)\\blot\\b\\s*(?:n[o\u00b0]?\\.?\\s*)?[:#.-]?\\s*(", fmt_lot, ")")
+  # « lot » éventuellement collé au numéro (LotR123456), insensible à la casse
+  re_lot_mot <- paste0("(?i)\\blot\\s*(?:n[o\u00b0]?\\.?\\s*)?[:#.-]?\\s*(", fmt_lot, ")")
+  # identifiant au format du lot sans le mot « lot » : NoR123456, r123456, code-barres ]C...R123456
+  re_lot_seul <- if (nzchar(d$regex_lot %||% "")) paste0("(?i)(", d$regex_lot, ")(?![0-9A-Za-z])") else NA_character_
   re_ref <- if (length(refs)) paste0("(?i)\\b(", paste(refs, collapse = "|"), ")") else NA_character_
   cles <- norm_cle(lignes)
+  est_ref  <- if (!is.na(re_ref)) str_detect(lignes, re_ref) else rep(FALSE, length(lignes))
+  est_mot  <- vapply(cles, \(k) length(mots) > 0 && any(str_detect(k, paste0("\\b", mots, "\\b"))), logical(1))
+  est_marq <- vapply(cles, \(k) length(marq) > 0 && any(str_detect(k, marq)), logical(1))
+  est_cible <- est_ref | est_mot | est_marq
   res <- list()
   for (i in seq_along(lignes)) {
-    l <- lignes[i]; k <- cles[i]
-    a_ref  <- !is.na(re_ref) && str_detect(l, re_ref)
-    a_mot  <- length(mots) > 0 && any(str_detect(k, paste0("\\b", mots, "\\b")))
-    a_marq <- length(marq) > 0 && any(str_detect(k, marq))
-    if (!(a_ref || a_mot || a_marq)) next
+    l <- lignes[i]
+    a_ref <- est_ref[i]; a_mot <- est_mot[i]
+    if (!est_cible[i]) next
     code <- if (a_ref) toupper(str_match(l, re_ref)[1, 2]) else NA_character_
     lot <- NA_character_; mot_lot <- FALSE; suivante <- FALSE
     m <- str_match(l, re_lot_mot)
-    if (!is.na(m[1, 1])) { lot <- m[1, 2]; mot_lot <- TRUE }
+    if (!is.na(m[1, 1])) { lot <- toupper(m[1, 2]); mot_lot <- TRUE }
     else if (nzchar(d$regex_lot %||% "")) {
-      cand <- str_extract_all(l, paste0("\\b", d$regex_lot, "\\b"))[[1]]
-      cand <- setdiff(cand, code)
+      cand <- toupper(str_match_all(l, re_lot_seul)[[1]][, 2])
+      cand <- setdiff(cand, toupper(code))
       if (length(cand)) lot <- cand[1]
     }
     if (is.na(lot)) for (j in 1:2) {
-      if (i + j > length(lignes)) break
+      # pas de lot emprunté à une autre ligne du dispositif ou à une autre ligne de tableau
+      if (i + j > length(lignes) || est_cible[i + j] || str_detect(lignes[i + j], "\\|")) break
       m <- str_match(lignes[i + j], re_lot_mot)
-      if (!is.na(m[1, 1])) { lot <- m[1, 2]; mot_lot <- TRUE; suivante <- TRUE; break }
+      if (!is.na(m[1, 1])) { lot <- toupper(m[1, 2]); mot_lot <- TRUE; suivante <- TRUE; break }
     }
     # libellé : la cellule qui porte la référence, le mot-clé ou le marqueur, sans le lot
     cells <- str_trim(str_split(l, "\\|")[[1]])
@@ -309,12 +316,16 @@ extraire_lignes_dispositif <- function(lignes, d) {
       vapply(cle_cells, \(c) (length(mots) > 0 && any(str_detect(c, paste0("\\b", mots, "\\b")))) ||
                               (length(marq) > 0 && any(str_detect(c, marq))), logical(1))
     lib <- if (any(porte)) cells[which(porte)[1]] else l
-    lib <- lib |> str_remove(re_lot_mot) |> str_remove(paste0("\\b", fmt_lot, "\\s*$")) |>
+    lib <- lib |> str_remove(re_lot_mot) |>
+      (\(x) if (!is.na(re_lot_seul)) str_remove_all(x, paste0("(?i)(\\bno|\\]c\\d*)?", "(", d$regex_lot, ")(?![0-9A-Za-z])")) else x)() |>
+      str_remove(paste0("\\b", fmt_lot, "\\s*$")) |>
       str_remove_all("^[\\s#:;,.-]+|[\\s*:;,.-]+$") |> str_squish()
     res[[length(res) + 1]] <- tibble(
       N_LIGNE = i, CODE_PRODUIT = code, LIBELLE_PRODUIT = lib, LOT = lot, LIGNE_SOURCE = l,
       LOT_LIGNE_SUIVANTE = suivante, LOT_MOT_LOT = mot_lot,
-      LOT_FORMAT_OK = !is.na(lot) & (!nzchar(d$regex_lot %||% "") | str_detect(coalesce(lot, ""), paste0("^", d$regex_lot, "$"))),
+      LOT_FORMAT_OK = !is.na(lot) & (!nzchar(d$regex_lot %||% "") | str_detect(toupper(coalesce(lot, "")), regex(paste0("^", d$regex_lot, "$"), ignore_case = TRUE))),
+      # ligne de traçabilité (tableau « date | heure | dispositif » ou « qté | article | ... ») ou simple mention dans le récit
+      LIGNE_TRACABILITE = str_detect(l, "\\|") || !is.na(lot) || a_ref,
       REPERE_PAR = if (a_ref) "reference" else if (a_mot) "mot-cle" else "libelle",
       CIBLE = TRUE)
   }

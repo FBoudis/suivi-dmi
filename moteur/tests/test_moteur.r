@@ -64,5 +64,21 @@ verif(grepl('<mark class="dispositif">TYRX</mark>', res$documents$HTML_ANNOTE[re
 verif(file.exists(file.path(res$dossier, "status.json")) &&
         jsonlite::fromJSON(file.path(res$dossier, "status.json"))$statut == "termine", "status.json termine")
 
+# Formats réels de lignes TYRX (21/12/2026, dates et numéros fictifs)
+cfg_t <- lire_config(file.path(dossier_tests, "..", "config", "tyrx.json"))
+lt <- extraire_lignes_dispositif(c(
+  "01/02/2023 | 18:35 | Enveloppe tyrex - lot: R123456",
+  "03/03/2023 | 09:58 | Enveloppe tyrex - r234567",
+  "08/09/2023 | 16:11 | ENVELOPPE ANTIBACTERIENNE - NoR345678",
+  "15/02/2023 | 15:19 | Tyrx - Pendant l'examen - LotR456789",
+  "05/01/2024 | 09:47 | ENVELOPPE ANTIBACTERIENNE - ]C10123456789012R567890",
+  "05/01/2024 | 11:10 | ENVELOPPE ANTIBACTERIENNE",
+  "Mise en place d'une enveloppe antibiotique Tyrx.",
+  "1 | 81414 | #TREILLIS LARGE ANTIBACT ABSORB TYRX CMRM6133INT* | CMRM6133INT Lot : R220525"), cfg_t$dispositif)
+verif(identical(lt$LOT[1:5], c("R123456", "R234567", "R345678", "R456789", "R567890")),
+      "lots reels : tyrex, minuscules, NoR, LotR colle, code-barres")
+verif(all(is.na(lt$LOT[6:7])), "pas de lot emprunte a la ligne suivante du dispositif")
+verif(lt$LIGNE_TRACABILITE[6] && !lt$LIGNE_TRACABILITE[7], "tracabilite sans lot vs simple mention dans le recit")
+
 cat("\n", if (echecs == 0) "Tous les tests passent" else paste(echecs, "echec(s)"), "\n")
 cat("Sorties :", res$dossier, "\n")

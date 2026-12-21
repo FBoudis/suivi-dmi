@@ -142,10 +142,11 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
               .NB_LOTS = n_distinct(na.omit(LOT)),
               .FORMAT_OK = all(LOT_FORMAT_OK[!is.na(LOT)]),
               .LOT_MEME_LIGNE = any(!is.na(LOT) & !LOT_LIGNE_SUIVANTE),
+              .TRACABILITE = any(LIGNE_TRACABILITE %in% TRUE),
               .groups = "drop") |>
     mutate(LOT_CRO = na_if(LOT_CRO, "")) else
     tibble(ID_ENTREPOT = character(0), CODE_PRODUIT_CRO = character(0), LIBELLE_PRODUIT_CRO = character(0),
-           LOT_CRO = character(0), .NB_LOTS = integer(0), .FORMAT_OK = logical(0), .LOT_MEME_LIGNE = logical(0))
+           LOT_CRO = character(0), .NB_LOTS = integer(0), .FORMAT_OK = logical(0), .LOT_MEME_LIGNE = logical(0), .TRACABILITE = logical(0))
 
   poses <- poses |>
     left_join(docs |> select(ID_ENTREPOT_CRO = ID_ENTREPOT, TYPE_DOC_CRO = TYPE_DOC, TITRE_CRO = TITRE,
@@ -174,9 +175,10 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
                if_else(!coalesce(.FORMAT_OK, FALSE), " ; format de lot inattendu", ""),
                if_else(!coalesce(.LOT_MEME_LIGNE, FALSE), " ; lot lu sur une ligne suivante", ""),
                if_else(coalesce(.NB_LOTS, 0L) > 1, " ; plusieurs lots differents", "")), "^ ; "),
-             CONFIANCE_LOT == "Absent" ~ "Dispositif cite mais aucun lot lu",
+             CONFIANCE_LOT == "Absent" & coalesce(.TRACABILITE, FALSE) ~ "Ligne de tracabilite du dispositif sans numero de lot",
+             CONFIANCE_LOT == "Absent" ~ "Dispositif cite dans le recit seulement, pas de ligne de tracabilite",
              TRUE ~ NA_character_)) |>
-    select(-.NB_LOTS, -.FORMAT_OK, -.LOT_MEME_LIGNE)
+    select(-.NB_LOTS, -.FORMAT_OK, -.LOT_MEME_LIGNE, -.TRACABILITE)
 
   # -------------------------------------------------------------------
   # 5. Intervention bloc la plus proche (à écart égal : celle qui a des actes classants)
