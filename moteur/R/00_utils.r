@@ -174,14 +174,26 @@ normaliser_resultat <- function(df) {
   df
 }
 
-# Requête avec liste de valeurs : découpage géré par extractData / extractData2
+# Requête avec liste de valeurs. Le moteur découpe lui-même la liste en paquets
+# de TAILLE_LISTE_SQL valeurs (limite Oracle ORA-01795 : 1000 expressions par IN),
+# sans dépendre du découpage interne de la version de DBConnect2 chargée.
+TAILLE_LISTE_SQL <- 900
+
 requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
   if (is.null(param)) return(normaliser_resultat(extractData(con, sql)))
   valeurs <- unique(as.character(valeurs[!is.na(valeurs)]))
   if (length(valeurs) == 0) return(NULL)
-  res <- if (is.null(chunk)) extractData(con, sql, param, list(valeurs))
-         else extractData2(con, sql, param, list(valeurs), chunk_size = chunk)
-  normaliser_resultat(res)
+  taille <- if (is.null(chunk)) TAILLE_LISTE_SQL else min(chunk, TAILLE_LISTE_SQL)
+  paquets <- split(valeurs, ceiling(seq_along(valeurs) / taille))
+  res <- lapply(paquets, function(v) {
+    r <- if (is.null(chunk)) extractData(con, sql, param, list(v))
+         else extractData2(con, sql, param, list(v), chunk_size = chunk)
+    if (is.null(r) || nrow(r) == 0) return(NULL)
+    normaliser_resultat(r)
+  })
+  res <- Filter(Negate(is.null), res)
+  if (length(res) == 0) return(NULL)
+  dplyr::bind_rows(res)
 }
 
 # Conversion de dates Oracle (POSIXct / Date / texte) en Date

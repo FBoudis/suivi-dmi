@@ -62,7 +62,16 @@ run_extraction <- function(chemin_config) {
     stop("Le faux DBConnect2 des tests est encore charge dans cette session R. ",
          "Redemarrer R (Ctrl+Maj+F10) puis relancer.", call. = FALSE)
   }
-  if (!exists("getOracleConnection", mode = "function")) source(cfg$technique$dbconnect_path, encoding = "utf-8")
+  # DBConnect2 : package installé en priorité, sinon source() du chemin de la configuration
+  if (!exists("getOracleConnection", mode = "function")) {
+    if (requireNamespace("DBConnect2", quietly = TRUE)) {
+      library(DBConnect2)
+      log_msg("DBConnect2 charge par library()")
+    } else {
+      source(cfg$technique$dbconnect_path, encoding = "utf-8")
+      log_msg("DBConnect2 charge par source() : ", cfg$technique$dbconnect_path)
+    }
+  }
   cora <- getOracleConnection(cfg$technique$connexions$cora)
   on.exit(try(currentDbDisconnect(cora), silent = TRUE), add = TRUE)
   eds <- getOracleConnection(cfg$technique$connexions$eds)
