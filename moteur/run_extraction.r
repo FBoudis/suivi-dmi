@@ -148,8 +148,18 @@ run_extraction <- function(chemin_config) {
   etape("Controles", 90)
   ctl <- controles(res, cro, actes, inclusion, cfg, nb_opposition)
 
+  compl <- completude(res$poses)
+  cles <- c("DATE_POSE", "AGE_POSE", "DP_RSS", "GHM", "ACTE_CLASSANT_PRINCIPAL", "LIBELLE_ACTE_PRINCIPAL",
+            "ID_ENTREPOT_CRO", "INDICATION", "TYPE_INTERVENTION_CRO", "LOT_CRO", "AUTRES_DMI_CRO", "ANTIBIOTIQUES_CRO")
+  k <- compl |> filter(COLONNE %in% cles)
+  if (nrow(k)) log_msg("Completude : ", paste0(k$COLONNE, " ", k$PCT_REMPLI, "%", collapse = ", "))
+  if (nrow(res$poses) && "CONFIANCE_LOT" %in% names(res$poses))
+    log_msg("Confiance du lot : ", paste(names(table(res$poses$CONFIANCE_LOT)), table(res$poses$CONFIANCE_LOT),
+                                         sep = " = ", collapse = ", "))
+
   etape("Export", 95)
   tables <- list(
+    completude    = compl,
     poses         = res$poses,
     actes_pose    = res$actes_pose,
     sejours       = res$sejours,

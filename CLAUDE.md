@@ -4,6 +4,8 @@
 
 Outil de suivi d'un dispositif médical implantable au CHU de Lille (DIM), démarré pour l'enveloppe
 antibactérienne **TYRX** (demande DIMA 3849) : facturable en sus jusqu'en 2026, plus en 2027.
+**TYRX est un cas test** : le but est un outil générique de **contrôle qualité à partir des documents de
+l'entrepôt** (tout dispositif, tout motif). Rien de spécifique à TYRX dans le code : tout passe par la configuration.
 Objectif : un **moteur R générique** (ce dépôt, `moteur/`) appelé par une **application Streamlit** (à construire, `app/`).
 
 L'application doit permettre :
@@ -55,18 +57,26 @@ d'origine (copie dans `reference/`).
 ## Tester
 
 ```
-Rscript moteur/tests/test_moteur.r          # 30 vérifications, sans base
+Rscript moteur/tests/test_moteur.r          # 31 vérifications, sans base
 ```
 
 Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test écrit des `.rds`.
 
-## État au 30/11/2026 et suite
+## État au 21/12/2026 et suite
 
 - [x] Exploration des sources (LPP, bloc, actes, CDAM, CRO)
 - [x] Moteur R + test de bout en bout sur données fictives
-- [ ] **Premier lancement réel** (`config/tyrx.json`) : vérifier la jointure CDAM (contrôle « Jointure actes / CDAM faible »),
-      les jointures `tb_unite` (`id_unite_exec`, `id_uf_executante`), la recherche plein texte (`CONTAINS` avec accolades),
-      le format réel des lignes de matériel et du lot dans les CRO
-- [ ] Ajuster le dictionnaire des rubriques et des motifs à partir des contrôles « Libellés de rubrique non reconnus »
-- [ ] Application Streamlit (`app/`) : formulaire + préréglages, lancement / suivi, rapport population, détail IEP / pose, CRO
+- [x] Premier lancement réel (21/12) : ORA-01795 (listes découpées par 900 dans `requete()`), violations de protocole
+      JDBC (CRO lus en deux temps, reconnexion automatique), barre de progression cli
+- [x] Lot TYRX : **R220525 est un lot, pas une référence**. Références réelles CMRM6133INT (large) / CMRM6122INT (moyen) ;
+      3 formats de ligne réels (voir README, section Dispositif et lot) ; `CONFIANCE_LOT`, `LOT_SUIVI`
+- [x] Modèle de CRO du bloc (771 docs) : rubriques D.M.I./D.M.S./D.M.U. utilisés, scopie, médicaments... reconnues ;
+      **pas de rubrique Indication** dans ce modèle -> `TYPE_INTERVENTION_CRO` (rubrique Actes)
+- [x] Poses : autres DMI du CRO, antibiotiques cités, temps de scopie ; table `completude`
+- [ ] **Résultats propres d'abord (priorité de Fabio)** : jointure CDAM (libellés d'actes vides, 980 « Aucun acte
+      classant ») ; relancer et relire `completude` et `CONFIANCE_LOT`
+- [ ] Plus tard : module **risque infectieux** (Elixhauser à partir des DAS, indicateurs configurables) ; reprise /
+      infection après la pose (T82.7, poses suivantes) ; motif clinique depuis d'autres documents (courriers)
+- [ ] Application Streamlit (`app/`) **après** des résultats propres : formulaire + préréglages, lancement / suivi,
+      rapport population, détail IEP / pose, CRO
 - [ ] Déploiement serveur (chemins, accès Oracle, authentification : l'application affiche des CRO nominatifs)

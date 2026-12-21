@@ -64,3 +64,22 @@ controles <- function(res, cro, actes, inclusion, cfg, nb_opposition = 0) {
     assurer_colonnes(list(NIVEAU = NA_character_, POSE_ID = NA_character_, IEP = NA_character_,
                           ID_ENTREPOT = NA_character_, CONTROLE = NA_character_, DETAIL = NA_character_))
 }
+
+
+# ---------------------------------------------------------------------
+# Complétude : taux de remplissage de chaque colonne des poses (aucune donnée patient)
+# + répartition des niveaux de confiance du lot. Sert à juger la qualité du résultat.
+# ---------------------------------------------------------------------
+completude <- function(poses) {
+  if (is.null(poses) || !nrow(poses)) return(tibble(COLONNE = character(0), N = integer(0),
+                                                     N_REMPLI = integer(0), PCT_REMPLI = numeric(0)))
+  rempli <- function(x) {
+    if (is.logical(x)) return(!is.na(x))
+    if (is.character(x)) return(!is.na(x) & nzchar(str_trim(x)))
+    !is.na(x)
+  }
+  tibble(COLONNE = names(poses),
+         N = nrow(poses),
+         N_REMPLI = vapply(poses, \(x) sum(rempli(x)), integer(1))) |>
+    mutate(PCT_REMPLI = round(100 * N_REMPLI / N, 1))
+}

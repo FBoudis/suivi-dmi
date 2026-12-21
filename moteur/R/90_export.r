@@ -30,6 +30,7 @@ exporter <- function(tables, dossier_job, cfg, ecrire_parquet) {
   feuilles <- list(
     Poses      = sans_html(tables$poses),
     Controles  = tables$controles,
+    Completude = tables$completude,
     Materiel   = tables$materiel,
     Actes_pose = tables$actes_pose,
     Documents  = sans_html(tables$documents),
