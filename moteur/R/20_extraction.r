@@ -94,15 +94,27 @@ extraire_oppositions <- function(con_eds, ipp) {
 }
 
 extraire_documents <- function(con_eds, iep, cfg) {
-  sql <- charger_sql("eds_documents", ":TYPE_DOC_REGEX:" = sql_str(cfg$perimetre$type_doc_regex))
-  res <- requete(con_eds, sql, ":IEP:", iep, chunk = cfg$technique$chunk_documents)
-  res <- assurer_colonnes(res, list(
+  # 1) Métadonnées sans CLOB, par paquets d'IEP (requête légère)
+  sql_meta <- charger_sql("eds_documents_meta", ":TYPE_DOC_REGEX:" = sql_str(cfg$perimetre$type_doc_regex))
+  meta <- requete(con_eds, sql_meta, ":IEP:", iep)
+  meta <- assurer_colonnes(meta, list(
     ID_ENTREPOT = NA_character_, IEP = NA_character_, IPP = NA_character_, TYPE_DOC = NA_character_,
-    TITRE = NA_character_, CODE_UF = NA_character_, DATESIGNATURE = as.POSIXct(NA),
-    TEXTE = NA_character_, TEXTE_AFFICHAGE = NA_character_
-  ))
-  res |>
-    mutate(across(c(ID_ENTREPOT, IEP, IPP, CODE_UF, TEXTE, TEXTE_AFFICHAGE), as.character),
-           DATESIGNATURE = en_date(DATESIGNATURE)) |>
+    TITRE = NA_character_, CODE_UF = NA_character_, DATESIGNATURE = as.POSIXct(NA)
+  )) |>
+    mutate(across(c(ID_ENTREPOT, IEP, IPP, CODE_UF), as.character), DATESIGNATURE = en_date(DATESIGNATURE)) |>
     distinct(ID_ENTREPOT, .keep_all = TRUE)
+  log_msg("Documents operatoires : ", nrow(meta), " documents pour ", n_distinct(meta$IEP), " sejours")
+
+  # 2) Texte et HTML (CLOB) par petits paquets de documents
+  textes <- requete(con_eds, charger_sql("eds_documents_texte"), ":ID_DOC:", meta$ID_ENTREPOT,
+                    chunk = cfg$technique$chunk_documents)
+  textes <- assurer_colonnes(textes, list(ID_ENTREPOT = NA_character_, TEXTE = NA_character_,
+                                          TEXTE_AFFICHAGE = NA_character_)) |>
+    mutate(across(c(ID_ENTREPOT, TEXTE, TEXTE_AFFICHAGE), as.character)) |>
+    distinct(ID_ENTREPOT, .keep_all = TRUE)
+
+  res <- meta |> inner_join(textes, by = "ID_ENTREPOT")
+  if (nrow(res) < nrow(meta))
+    log_msg("Documents sans texte recupere (pas de texte EDS ou erreur) : ", nrow(meta) - nrow(res))
+  res
 }

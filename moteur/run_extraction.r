@@ -73,10 +73,14 @@ run_extraction <- function(chemin_config) {
       log_msg("DBConnect2 charge par source() : ", cfg$technique$dbconnect_path)
     }
   }
-  cora <- getOracleConnection(cfg$technique$connexions$cora)
-  on.exit(try(currentDbDisconnect(cora), silent = TRUE), add = TRUE)
-  eds <- getOracleConnection(cfg$technique$connexions$eds)
-  on.exit(try(currentDbDisconnect(eds), silent = TRUE), add = TRUE)
+  # Les fonctions reçoivent le NOM de la connexion ; requete() la rouvre si elle casse
+  .moteur$noms_con <- cfg$technique$connexions
+  .moteur$cons <- list()
+  on.exit(fermer_connexions(), add = TRUE)
+  ouvrir_connexion("cora")
+  ouvrir_connexion("eds")
+  cora <- "cora"
+  eds  <- "eds"
 
   # -------------------------------------------------------------------
   # Portes d'entrée

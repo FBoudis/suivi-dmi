@@ -80,7 +80,7 @@ config_defaut <- function() {
       dbconnect_path = "D:/PackagesR/DBConnect2/main.r",
       dossier_sortie = "../03_LIVRABLES/moteur",
       connexions     = list(eds = "eds", cora = "cora"),
-      chunk_documents = 10,
+      chunk_documents = 50,
       workers         = 1
     )
   )
@@ -179,33 +179,69 @@ normaliser_resultat <- function(df) {
 # sans dépendre du découpage interne de la version de DBConnect2 chargée.
 TAILLE_LISTE_SQL <- 900
 
+# Connexions : le moteur les désigne par leur nom ("eds", "cora") et les garde dans .moteur$cons,
+# pour pouvoir rouvrir une connexion cassée (après une « Violation de protocole », la connexion JDBC
+# ne répond plus et toutes les requêtes suivantes échouent).
+ouvrir_connexion <- function(cle) {
+  .moteur$cons[[cle]] <- getOracleConnection(.moteur$noms_con[[cle]])
+  invisible(.moteur$cons[[cle]])
+}
+reconnecter <- function(cle) {
+  log_msg("Reconnexion a la base ", cle)
+  try(currentDbDisconnect(.moteur$cons[[cle]]), silent = TRUE)
+  ouvrir_connexion(cle)
+}
+fermer_connexions <- function() {
+  for (cle in names(.moteur$cons)) try(currentDbDisconnect(.moteur$cons[[cle]]), silent = TRUE)
+  .moteur$cons <- list()
+}
+connexion <- function(con) if (is.character(con) && !is.null(.moteur$cons[[con]])) .moteur$cons[[con]] else con
+
 requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
-  if (is.null(param)) return(normaliser_resultat(extractData(con, sql)))
+  cle <- if (is.character(con) && !is.null(.moteur$cons[[con]])) con else NULL
+  # Exécute une fois ; en cas d'erreur, rouvre la connexion (si connue) et réessaie une fois
+  tenter <- function(f) {
+    r <- tryCatch(f(connexion(con)), error = function(e) e)
+    if (inherits(r, "error") && !is.null(cle)) {
+      log_msg("Erreur SQL (", conditionMessage(r), ")")
+      reconnecter(cle)
+      r <- tryCatch(f(connexion(con)), error = function(e) e)
+    }
+    r
+  }
+  if (is.null(param)) {
+    r <- tenter(function(cx) extractData(cx, sql))
+    if (inherits(r, "error")) stop(r)
+    return(normaliser_resultat(r))
+  }
   valeurs <- unique(as.character(valeurs[!is.na(valeurs)]))
   if (length(valeurs) == 0) return(NULL)
   taille <- if (is.null(chunk)) TAILLE_LISTE_SQL else min(chunk, TAILLE_LISTE_SQL)
   paquets <- split(valeurs, ceiling(seq_along(valeurs) / taille))
-  # Un paquet en erreur (ex. « Violation de protocole » au fetch de CLOB volumineux)
-  # est recoupé en deux, jusqu'à une valeur ; une valeur seule en erreur est journalisée et ignorée.
+  # Un paquet encore en erreur après reconnexion est recoupé en deux, jusqu'à une valeur ;
+  # une valeur seule en erreur est journalisée, ignorée et remontée dans les contrôles.
   executer <- function(v) {
-    r <- tryCatch(
-      if (is.null(chunk)) extractData(con, sql, param, list(v))
-      else extractData2(con, sql, param, list(v), chunk_size = min(chunk, length(v))),
-      error = function(e) e)
+    r <- tenter(function(cx)
+      if (is.null(chunk)) extractData(cx, sql, param, list(v))
+      else extractData2(cx, sql, param, list(v), chunk_size = min(chunk, length(v))))
     if (inherits(r, "error")) {
       if (length(v) == 1) {
         log_msg("ERREUR requete ignoree pour la valeur ", v, " : ", conditionMessage(r))
         .moteur$valeurs_en_erreur <- c(.moteur$valeurs_en_erreur, v)
         return(list(NULL))
       }
-      log_msg("Paquet de ", length(v), " valeurs en erreur (", conditionMessage(r), "), recoupe en deux")
+      log_msg("Paquet de ", length(v), " valeurs toujours en erreur, recoupe en deux")
       moitie <- ceiling(length(v) / 2)
       return(c(executer(v[seq_len(moitie)]), executer(v[-seq_len(moitie)])))
     }
     if (is.null(r) || nrow(r) == 0) return(list(NULL))
     list(normaliser_resultat(r))
   }
-  res <- unlist(lapply(paquets, executer), recursive = FALSE)
+  n <- length(paquets)
+  res <- unlist(lapply(seq_len(n), function(i) {
+    if (n >= 20 && i %% 20 == 0) log_msg("  paquet ", i, " / ", n)
+    executer(paquets[[i]])
+  }), recursive = FALSE)
   res <- Filter(Negate(is.null), res)
   if (length(res) == 0) return(NULL)
   dplyr::bind_rows(res)

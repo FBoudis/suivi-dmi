@@ -107,6 +107,10 @@ mock <- list(
   eds_opposition = tibble(IPP = character(0), DATE_OPPOSITION = as.POSIXct(character(0)))
 )
 
+# Le moteur lit les CRO en deux requêtes (métadonnées puis CLOB)
+mock$eds_documents_meta  <- dplyr::select(mock$eds_documents, -TEXTE, -TEXTE_AFFICHAGE)
+mock$eds_documents_texte <- dplyr::select(mock$eds_documents, ID_ENTREPOT, TEXTE, TEXTE_AFFICHAGE)
+
 .appels_sql <- list()
 
 extractData <- function(con, sql, param = NULL, valeurs = NULL) {
@@ -118,7 +122,7 @@ extractData <- function(con, sql, param = NULL, valeurs = NULL) {
   if (is.null(df)) stop("Pas de donnees fictives pour ", id)
   if (!is.null(param)) {
     v <- unlist(valeurs)
-    col <- c(":IEP:" = "IEP", ":CODE_LPP:" = "CODE_LPP", ":IPP:" = "IPP")[[param]]
+    col <- c(":IEP:" = "IEP", ":CODE_LPP:" = "CODE_LPP", ":IPP:" = "IPP", ":ID_DOC:" = "ID_ENTREPOT")[[param]]
     df <- df[df[[col]] %in% v, ]
   }
   if (id == "cora_lpp_entree") df <- dplyr::distinct(df["IEP"])
