@@ -246,13 +246,32 @@ ouvrir_connexion <- function(cle) {
   .moteur$cons[[cle]] <- getOracleConnection(.moteur$noms_con[[cle]])
   invisible(.moteur$cons[[cle]])
 }
-reconnecter <- function(cle) {
+# Après une erreur JDBC, rJava garde l'exception Java en attente : le prochain appel Java (même le
+# déchiffrement du mot de passe dans getOracleConnection) la relève. On la purge avant de rouvrir.
+purger_java <- function() {
+  if (requireNamespace("rJava", quietly = TRUE)) {
+    try(rJava::.jcheck(silent = TRUE), silent = TRUE)
+    try(rJava::.jclear(), silent = TRUE)
+  }
+}
+
+reconnecter <- function(cle, essais = 3) {
   log_msg("Reconnexion a la base ", cle)
-  try(currentDbDisconnect(.moteur$cons[[cle]]), silent = TRUE)
-  ouvrir_connexion(cle)
+  purger_java()
+  suppressMessages(utils::capture.output(try(currentDbDisconnect(.moteur$cons[[cle]]), silent = TRUE)))
+  for (k in seq_len(essais)) {
+    purger_java()
+    ok <- tryCatch({ suppressMessages(utils::capture.output(ouvrir_connexion(cle))); TRUE },
+                   error = function(e) { log_fichier("  reconnexion ", k, "/", essais, " : ", conditionMessage(e)); FALSE })
+    if (ok) return(invisible(.moteur$cons[[cle]]))
+    Sys.sleep(2 * k)
+  }
+  stop("Impossible de rouvrir la connexion ", cle, " apres ", essais, " essais (voir log.txt)", call. = FALSE)
 }
 fermer_connexions <- function() {
-  for (cle in names(.moteur$cons)) try(currentDbDisconnect(.moteur$cons[[cle]]), silent = TRUE)
+  purger_java()
+  for (cle in names(.moteur$cons))
+    suppressMessages(utils::capture.output(try(currentDbDisconnect(.moteur$cons[[cle]]), silent = TRUE)))
   .moteur$cons <- list()
 }
 connexion <- function(con) if (is.character(con) && !is.null(.moteur$cons[[con]])) .moteur$cons[[con]] else con
@@ -262,8 +281,9 @@ requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
   # Exécute une fois ; en cas d'erreur, rouvre la connexion (si connue) et réessaie une fois
   tenter <- function(f) {
     r <- tryCatch(f(connexion(con)), error = function(e) e)
+    if (inherits(r, "error")) purger_java()
     if (inherits(r, "error") && !is.null(cle)) {
-      log_msg("Erreur SQL (", conditionMessage(r), ")")
+      log_msg("Erreur SQL (", str_squish(str_sub(conditionMessage(r), 1, 120)), ")")
       reconnecter(cle)
       r <- tryCatch(f(connexion(con)), error = function(e) e)
     }
@@ -284,7 +304,8 @@ requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
     r <- tenter(function(cx) extractData(cx, sql, param, list(v)))
     if (inherits(r, "error")) {
       if (length(v) == 1) {
-        log_msg("ERREUR requete ignoree pour la valeur ", v, " : ", conditionMessage(r))
+        log_msg("ERREUR requete ignoree pour la valeur ", v, " : ", str_squish(str_sub(conditionMessage(r), 1, 120)))
+        log_fichier("  detail : ", conditionMessage(r))
         .moteur$valeurs_en_erreur <- c(.moteur$valeurs_en_erreur, v)
         return(list(NULL))
       }
