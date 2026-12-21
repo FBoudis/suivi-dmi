@@ -33,6 +33,15 @@
     {"categorie": "Rythmique ventriculaire / DAI", "regex": "prevention (primaire|secondaire)|tachycardie ventriculaire|fibrillation ventriculaire|mort subite"},
     {"categorie": "Bradycardie / conduction",      "regex": "\\bbav\\b|bloc auriculo|dysfonction sinusale|bradycardie|maladie de l oreillette"}
   ],
+  "types_intervention": [
+    {"categorie": "Primo-implantation",         "regex": "primo|implantation|\\bpose\\b|mise en place"},
+    {"categorie": "Changement de boitier",      "regex": "changement|remplacement|usure"},
+    {"categorie": "Upgrade / ajout de sonde",   "regex": "upgrade|ajout|resynchronis|\\bcrt\\b|triple chambre"},
+    {"categorie": "Reprise / revision de loge", "regex": "reprise|revision|repositionnement|reintervention|\\bloge\\b"},
+    {"categorie": "Extraction / explantation",  "regex": "extraction|explant|ablation"}
+  ],
+  "antibiotiques": ["cefazoline", "cefuroxime", "vancomycine", "clindamycine", "teicoplanine",
+                    "daptomycine", "gentamicine", "amoxicilline", "rifampicine"],
   "technique": {
     "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
     "dossier_sortie": "../03_LIVRABLES/moteur",

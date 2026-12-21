@@ -125,6 +125,14 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     select(-ID_ENTREPOT_PROCHE)
 
   lots_suivis <- toupper(unlist(cfg$dispositif$lots_suivis))
+  # Autres DMI tracés dans le même CRO (boîtier, sondes...) : « libellé (référence) »
+  autres_dmi_cro <- if (nrow(cro$materiel)) cro$materiel |>
+    filter(!CIBLE) |>
+    mutate(DMI = if_else(nzchar(coalesce(LIBELLE_PRODUIT, "")), paste0(LIBELLE_PRODUIT, " (", CODE_PRODUIT, ")"), CODE_PRODUIT)) |>
+    group_by(ID_ENTREPOT_CRO = ID_ENTREPOT) |>
+    summarise(AUTRES_DMI_CRO = paste(unique(DMI), collapse = " / "),
+              NB_AUTRES_DMI_CRO = n_distinct(CODE_PRODUIT), .groups = "drop") else
+    tibble(ID_ENTREPOT_CRO = character(0), AUTRES_DMI_CRO = character(0), NB_AUTRES_DMI_CRO = integer(0))
   mat_cible <- cro$materiel
   mat_cible <- if (nrow(mat_cible)) mat_cible |>
     filter(CIBLE) |>
@@ -143,7 +151,10 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   poses <- poses |>
     left_join(docs |> select(ID_ENTREPOT_CRO = ID_ENTREPOT, TYPE_DOC_CRO = TYPE_DOC, TITRE_CRO = TITRE,
                              DATESIGNATURE_CRO = DATESIGNATURE, DATE_INTERVENTION_CRO,
-                             INDICATION, MOTIF_CATEGORIE), by = "ID_ENTREPOT_CRO") |>
+                             INDICATION, MOTIF_CATEGORIE, ACTE_CRO, TYPE_INTERVENTION_CRO, ANTIBIOTIQUES_CRO,
+                             TEMPS_SCOPIE, SONDES_VERIFIEES), by = "ID_ENTREPOT_CRO") |>
+    left_join(autres_dmi_cro, by = "ID_ENTREPOT_CRO") |>
+    mutate(NB_AUTRES_DMI_CRO = coalesce(NB_AUTRES_DMI_CRO, 0L)) |>
     left_join(mat_cible |> rename(ID_ENTREPOT_CRO = ID_ENTREPOT), by = "ID_ENTREPOT_CRO") |>
     mutate(LOT_RETROUVE = !is.na(LOT_CRO),
            # lot(s) d'intérêt déclaré(s) dans la configuration (ex. R220525)
@@ -308,7 +319,8 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     ) |>
     relocate(POSE_ID, IPP, IEP, DATE_POSE, STATUT_POSE, SOURCES_POSE, AGE_POSE, CLASSE_AGE, SEXE,
              GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, LIBELLE_ACTE_PRINCIPAL, MOTIF_CATEGORIE,
-             LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT) |>
+             LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT, TYPE_INTERVENTION_CRO, ACTE_CRO,
+             AUTRES_DMI_CRO, ANTIBIOTIQUES_CRO, TEMPS_SCOPIE) |>
     arrange(IEP, DATE_POSE)
 
   # Table séjours (une ligne par IEP de la population)

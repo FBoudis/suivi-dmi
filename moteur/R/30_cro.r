@@ -13,7 +13,8 @@
 dico_rubriques_defaut <- function() {
   data.frame(
     CONCEPT = c("DATE_INTERVENTION", "ACTE", "INDICATION", "OPERATEUR", "URGENCE", "DEPENDANCE",
-                "SECTEUR", "BLOC", "SALLE", "ANESTHESIE", "MATERIEL", "COMPLICATIONS", "AUTRE"),
+                "SECTEUR", "BLOC", "SALLE", "ANESTHESIE", "MATERIEL", "COMPLICATIONS",
+                "SCOPIE", "DUREE_EXPOSITION", "MEDICAMENTS", "ANESTHESISTE", "SONDES", "CORRESPONDANT", "AUTRE"),
     REGEX = c(
       "^date( de l intervention| d intervention| operatoire)?$",
       "^(actes?( operatoires?| realises?)?|intervention( realisee)?|geste|procedure|operation)$",
@@ -27,6 +28,12 @@ dico_rubriques_defaut <- function() {
       "^(anesthesie|type d anesthesie)$",
       "^(materiels?( implantes?| utilises?)?|dispositifs?( medicaux)?( implantables?)?|dmi|d m [isu]( utilises?)?|tracabilite( des dmi)?|implants?)$",
       "^(complications?|incidents?)$",
+      "^(temps de scopie|duree de scopie)$",
+      "^(duree d expo?s?i?tion( en min)?|dose|appareil radio)$",
+      "^(medicaments? administres?|antibioprophylaxie|antibiotiques?)$",
+      "^(anesthesistes?|medecin anesthesiste)$",
+      "^((sondes?|sonde [vo]d|[vo]d) ?(verifiees? au bloc)?|parametres de sondes?|reglages?|nombre de positionnements)$",
+      "^correspondants?$",
       # rubriques connues sans usage dans le moteur (modèle de CRO du bloc)
       "^(ecologie|equipe d intervention|horodatage|no ipp|infirmieres?|observations?)$"
     ),
@@ -218,37 +225,41 @@ regex_lot <- "(?i)\\b(?:n(?:o|umero)?\\.?\\s*(?:de\\s+)?)?lot\\b\\s*(?:n(?:o)?\\
 extraire_materiel <- function(lignes, regex_code, codes_produit = character(0)) {
   motif <- regex_code
   if (length(codes_produit)) motif <- paste0("(?:", regex_code, ")|(?:\\b(?:", paste(codes_produit, collapse = "|"), ")\\b)")
+  vide <- tibble(N_LIGNE = integer(0), CODE_PRODUIT = character(0), LIBELLE_PRODUIT = character(0),
+                 LOT = character(0), LIGNE_SOURCE = character(0), LOT_LIGNE_SUIVANTE = logical(0))
   res <- list()
   for (i in seq_along(lignes)) {
-    pos <- str_locate_all(lignes[i], motif)[[1]]
-    if (nrow(pos) == 0) next
-    for (k in seq_len(nrow(pos))) {
-      code <- str_sub(lignes[i], pos[k, 1], pos[k, 2])
-      fin_seg <- if (k < nrow(pos)) pos[k + 1, 1] - 1 else nchar(lignes[i])
-      seg <- str_sub(lignes[i], pos[k, 2] + 1, fin_seg)
-      lot_m <- str_match(seg, regex_lot)
-      ligne_lot <- i
-      if (!is.na(lot_m[1, 1])) {
-        libelle <- str_sub(seg, 1, str_locate(seg, fixed(lot_m[1, 1]))[1, 1] - 1)
-        lot <- lot_m[1, 2]
-      } else {
-        libelle <- seg; lot <- NA_character_
-        # lot sur une des 2 lignes suivantes (sans nouveau code produit)
-        for (j in seq_len(2)) {
-          if (i + j > length(lignes) || str_detect(lignes[i + j], motif)) break
-          lot_m <- str_match(lignes[i + j], regex_lot)
-          if (!is.na(lot_m[1, 1])) { lot <- lot_m[1, 2]; ligne_lot <- i + j; break }
-        }
+    l <- lignes[i]
+    codes <- unique(str_extract_all(l, motif)[[1]])
+    codes <- codes[!str_detect(codes, "^[A-Z]{4}\\d{3}$")]          # pas les codes CCAM
+    if (!length(codes)) next
+    debuts <- vapply(codes, \(c) str_locate(l, fixed(c))[1, 1], integer(1))
+    ordre <- order(debuts); codes <- codes[ordre]; debuts <- debuts[ordre]
+    cells <- str_trim(str_split(l, "\\|")[[1]])
+    for (k in seq_along(codes)) {
+      c <- codes[k]
+      fin <- if (k < length(codes)) debuts[k + 1] - 1 else nchar(l)
+      seg <- str_sub(l, debuts[k], fin)
+      lot_m <- str_match(seg, regex_lot); lot <- lot_m[1, 2]; suivante <- FALSE
+      if (is.na(lot)) for (j in 1:2) {
+        if (i + j > length(lignes) || str_detect(lignes[i + j], motif)) break
+        lot_m <- str_match(lignes[i + j], regex_lot)
+        if (!is.na(lot_m[1, 1])) { lot <- lot_m[1, 2]; suivante <- TRUE; break }
       }
-      libelle <- libelle |> str_replace_all("\\|", " ") |> str_remove_all("^[\\s:;,.-]+|[\\s:;,.-]+$") |> str_squish()
-      res[[length(res) + 1]] <- tibble(N_LIGNE = i, CODE_PRODUIT = code, LIBELLE_PRODUIT = libelle,
-                                       LOT = lot, LIGNE_SOURCE = lignes[i],
-                                       LOT_LIGNE_SUIVANTE = ligne_lot != i)
+      # libellé : cellule (séparée par |) où le code apparaît, sinon texte entre le code et le lot
+      cell <- cells[str_detect(cells, fixed(c))][1]
+      lib <- if (length(cells) > 1 && !is.na(cell)) cell else str_sub(seg, nchar(c) + 1)
+      lib <- lib |> str_remove(regex_lot) |> str_remove_all(fixed(c)) |> str_replace_all("[#*|]", " ") |>
+        str_remove_all("^[\\s:;,.-]+|[\\s:;,.-]+$") |> str_squish()
+      if (!nzchar(lib) && length(cells) > 1) {
+        prev <- cells[max(1, which(str_detect(cells, fixed(c)))[1] - 1)]
+        if (!str_detect(prev, "^[\\d\\s/:.]*$")) lib <- str_squish(str_replace_all(prev, "[#*]", " "))
+      }
+      res[[length(res) + 1]] <- tibble(N_LIGNE = i, CODE_PRODUIT = c, LIBELLE_PRODUIT = lib, LOT = lot,
+                                       LIGNE_SOURCE = l, LOT_LIGNE_SUIVANTE = suivante)
     }
   }
-  if (!length(res)) return(tibble(N_LIGNE = integer(0), CODE_PRODUIT = character(0), LIBELLE_PRODUIT = character(0),
-                                  LOT = character(0), LIGNE_SOURCE = character(0), LOT_LIGNE_SUIVANTE = logical(0)))
-  bind_rows(res)
+  if (!length(res)) vide else bind_rows(res)
 }
 
 # ---------------------------------------------------------------------
@@ -407,6 +418,14 @@ analyser_document <- function(html, brut, cfg) {
 
   indication <- rub$VALEUR[rub$CONCEPT == "INDICATION" & nzchar(rub$VALEUR)]
   indication <- if (length(indication)) paste(unique(indication), collapse = " / ") else NA_character_
+  valeur_rub <- function(concept) {
+    v <- rub$VALEUR[rub$CONCEPT == concept & nzchar(rub$VALEUR)]
+    if (length(v)) paste(unique(v), collapse = " / ") else NA_character_
+  }
+  acte_cro <- valeur_rub("ACTE")
+  # antibiotiques cités dans le CRO (liste de la configuration)
+  atb <- norm_cle(cfg$antibiotiques %||% character(0))
+  atb_trouves <- atb[vapply(atb, \(a) str_detect(texte_norm, paste0("\\b", a, "\\b")), logical(1))]
 
   termes_html <- c(
     setNames(rep("dispositif", length(setdiff(termes_dispo, cfg$dispositif$lots_suivis))),
@@ -424,6 +443,12 @@ analyser_document <- function(html, brut, cfg) {
     TERMES_TROUVES        = paste(trouves, collapse = ", "),
     INDICATION            = indication,
     MOTIF_CATEGORIE       = categoriser_motif(indication, cfg$motifs),
+    ACTE_CRO              = acte_cro,
+    TYPE_INTERVENTION_CRO = categoriser_motif(paste(coalesce(acte_cro, ""), coalesce(indication, "")),
+                                              cfg$types_intervention %||% data.frame(categorie = character(0), regex = character(0))),
+    ANTIBIOTIQUES_CRO     = if (length(atb_trouves)) paste(atb_trouves, collapse = ", ") else NA_character_,
+    TEMPS_SCOPIE          = valeur_rub("SCOPIE"),
+    SONDES_VERIFIEES      = valeur_rub("SONDES"),
     LABELS_INCONNUS       = paste(unique(rub$LABEL[!rub$CONNU]), collapse = " ; "),
     HTML_ANNOTE           = annoter_html(html, brut, termes_html),
     rubriques             = rub,
@@ -438,6 +463,8 @@ analyser_documents <- function(docs, cfg) {
       assurer_colonnes(list(MODE_LECTURE = NA_character_, NB_LIGNES = NA_integer_, TEXTE_LIGNES = NA_character_,
                             DATE_INTERVENTION_CRO = as.Date(NA), MENTION_DISPOSITIF = NA, TERMES_TROUVES = NA_character_,
                             INDICATION = NA_character_, MOTIF_CATEGORIE = NA_character_, LABELS_INCONNUS = NA_character_,
+                            ACTE_CRO = NA_character_, TYPE_INTERVENTION_CRO = NA_character_, ANTIBIOTIQUES_CRO = NA_character_,
+                            TEMPS_SCOPIE = NA_character_, SONDES_VERIFIEES = NA_character_,
                             HTML_ANNOTE = NA_character_, ERREUR_ANALYSE = NA_character_, DATE_DOC = as.Date(NA)))
     log_msg("CRO analysés : 0")
     return(list(documents = documents, rubriques = tibble(), materiel = tibble()))
@@ -476,6 +503,11 @@ analyser_documents <- function(docs, cfg) {
       TERMES_TROUVES        = unlist(get("TERMES_TROUVES", NA_character_)),
       INDICATION            = unlist(get("INDICATION", NA_character_)),
       MOTIF_CATEGORIE       = unlist(get("MOTIF_CATEGORIE", NA_character_)),
+      ACTE_CRO              = unlist(get("ACTE_CRO", NA_character_)),
+      TYPE_INTERVENTION_CRO = unlist(get("TYPE_INTERVENTION_CRO", NA_character_)),
+      ANTIBIOTIQUES_CRO     = unlist(get("ANTIBIOTIQUES_CRO", NA_character_)),
+      TEMPS_SCOPIE          = unlist(get("TEMPS_SCOPIE", NA_character_)),
+      SONDES_VERIFIEES      = unlist(get("SONDES_VERIFIEES", NA_character_)),
       LABELS_INCONNUS       = unlist(get("LABELS_INCONNUS", NA_character_)),
       HTML_ANNOTE           = unlist(get("HTML_ANNOTE", NA_character_)),
       ERREUR_ANALYSE        = err,

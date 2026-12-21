@@ -125,6 +125,8 @@ config_defaut <- function() {
       dedoublonner_lpp = TRUE
     ),
     motifs = data.frame(categorie = character(0), regex = character(0)),
+    types_intervention = data.frame(categorie = character(0), regex = character(0)),
+    antibiotiques = character(0),
     rubriques_cro = NULL,
     technique = list(
       dbconnect_path = "D:/PackagesR/DBConnect2/main.r",
@@ -140,10 +142,12 @@ lire_config <- function(chemin) {
   if (!file.exists(chemin)) stop("Fichier de configuration introuvable : ", chemin)
   brut <- jsonlite::fromJSON(chemin, simplifyVector = TRUE)
   # tableaux (data.frame) repris tels quels : modifyList les fusionnerait colonne par colonne
-  motifs <- brut$motifs; rubriques <- brut$rubriques_cro
-  brut$motifs <- NULL; brut$rubriques_cro <- NULL
+  motifs <- brut$motifs; rubriques <- brut$rubriques_cro; types <- brut$types_intervention
+  brut$motifs <- NULL; brut$rubriques_cro <- NULL; brut$types_intervention <- NULL
   cfg  <- utils::modifyList(config_defaut(), brut)
   cfg$motifs <- motifs
+  cfg$types_intervention <- if (length(types)) as.data.frame(types) else config_defaut()$types_intervention
+  cfg$antibiotiques <- str_trim(as.character(unlist(cfg$antibiotiques)))
   cfg$rubriques_cro <- rubriques
 
   # Normalisation des types
