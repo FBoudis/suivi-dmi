@@ -105,6 +105,8 @@ config_defaut <- function() {
       mots_cles          = character(0),
       marqueurs_ligne    = character(0),
       lots_suivis        = character(0),
+      tolerance_orthographe = 1L,      # lecture des CRO : mots-clés reconnus à 1 faute près (0 = exact)
+      recherche_approchee   = FALSE,   # recherche des CRO : fuzzy Oracle Text sur les mots-clés d'un seul mot
       regex_lot          = "",
       regex_code_produit = "\\b[A-Z]{2,6}\\d[A-Z0-9]{2,}\\b"
     ),
@@ -157,6 +159,8 @@ lire_config <- function(chemin) {
   cfg$dispositif$marqueurs_ligne <- str_trim(as.character(unlist(cfg$dispositif$marqueurs_ligne)))
   cfg$dispositif$lots_suivis   <- toupper(str_trim(as.character(unlist(cfg$dispositif$lots_suivis))))
   cfg$dispositif$regex_lot     <- as.character(cfg$dispositif$regex_lot %||% "")
+  cfg$dispositif$tolerance_orthographe <- as.integer(cfg$dispositif$tolerance_orthographe %||% 1L)
+  cfg$dispositif$recherche_approchee   <- isTRUE(cfg$dispositif$recherche_approchee)
   cfg$entree$iep               <- str_trim(as.character(unlist(cfg$entree$iep)))
   cfg$perimetre$date_debut     <- as.Date(cfg$perimetre$date_debut %||% NA)
   cfg$perimetre$date_fin       <- as.Date(cfg$perimetre$date_fin %||% NA)

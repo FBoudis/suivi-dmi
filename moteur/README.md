@@ -54,6 +54,8 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 | `dispositif.codes_lpp` | codes LPP (7 chiffres) | `3412370` |
 | `dispositif.codes_produit` | références produit : repèrent la ligne du dispositif dans un CRO (pas utilisées pour trouver les CRO) | `CMRM6133INT`, `CMRM6122INT` |
 | `dispositif.mots_cles` | **seuls termes de la recherche des CRO** (porte d'entrée), aussi utilisés dans les lignes de matériel | `tyrx`, `tyr-x` |
+| `dispositif.tolerance_orthographe` | lecture des CRO : un mot-clé d'un seul mot (4 lettres et plus) est reconnu à cette distance d'édition près, inversion de 2 lettres comprise (`tyrex`, `tryx`). Variantes dans `VARIANTES_CRO` et dans le log | `1` |
+| `dispositif.recherche_approchee` | recherche des CRO : `fuzzy` Oracle Text sur les mots-clés d'un seul mot (exact pour `tyr-x`) | `true` |
 | `dispositif.lots_suivis` | lots d'intérêt, signalés par `LOT_SUIVI` (pas utilisés pour trouver les CRO) | `R220525` |
 | `dispositif.marqueurs_ligne` | regex sur le libellé (minuscules sans accents) qui repèrent aussi la ligne du dispositif | `treillis.*antibact`, `envelop.*antibact` |
 | `dispositif.regex_lot` | format attendu du lot (sert à lire un lot sans le mot « lot » et au niveau de confiance) | `R\d{6}` |
@@ -130,7 +132,7 @@ Rscript moteur/tests/test_moteur.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 34 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 37 vérifications.
 
 ## Points à vérifier au premier lancement réel
 

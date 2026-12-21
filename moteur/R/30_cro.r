@@ -263,6 +263,28 @@ extraire_materiel <- function(lignes, regex_code, codes_produit = character(0)) 
 }
 
 # ---------------------------------------------------------------------
+# Mots-clés à une faute près : distance d'édition <= tol (substitution, insertion, suppression)
+# ou deux lettres voisines inversées (tryx). Mots de 4 lettres et plus seulement.
+# Renvoie le mot du texte qui correspond (variante), "" si correspondance exacte, NA sinon.
+variante_mot_cle <- function(cle_ligne, mots, tol) {
+  if (!length(mots)) return(NA_character_)
+  for (m in mots) if (str_detect(cle_ligne, paste0("\\b", m, "\\b"))) return("")
+  if (tol < 1) return(NA_character_)
+  simples <- mots[!str_detect(mots, " ") & nchar(mots) >= 4]
+  if (!length(simples)) return(NA_character_)
+  toks <- unique(str_split(cle_ligne, "[^a-z0-9]+")[[1]])
+  toks <- toks[nchar(toks) >= 4 & !str_detect(toks, "^[0-9]+$")]
+  if (!length(toks)) return(NA_character_)
+  d <- utils::adist(toks, simples)
+  inverse <- function(a, b) nchar(a) == nchar(b) && {
+    x <- strsplit(a, "")[[1]]; y <- strsplit(b, "")[[1]]; k <- which(x != y)
+    length(k) == 2 && k[2] == k[1] + 1 && x[k[1]] == y[k[2]] && x[k[2]] == y[k[1]] }
+  for (i in seq_along(toks)) for (j in seq_along(simples))
+    if (d[i, j] <= tol || inverse(toks[i], simples[j])) return(toks[i])
+  NA_character_
+}
+
+# ---------------------------------------------------------------------
 # Lignes du dispositif suivi (formats réels TYRX, 21/12/2026) :
 #   "1 | 81414 | #TREILLIS LARGE ANTIBACT ABSORB TYRX CMRM6133INT* | CMRM6133INT Lot : R220525"
 #   "10/01/2024 | 11:01 | TYRX 7.4CM X 8.5CM - lot R220525"
@@ -275,7 +297,7 @@ extraire_lignes_dispositif <- function(lignes, d) {
   vide <- tibble(N_LIGNE = integer(0), CODE_PRODUIT = character(0), LIBELLE_PRODUIT = character(0),
                  LOT = character(0), LIGNE_SOURCE = character(0), LOT_LIGNE_SUIVANTE = logical(0),
                  LOT_MOT_LOT = logical(0), LOT_FORMAT_OK = logical(0), LIGNE_TRACABILITE = logical(0),
-                 REPERE_PAR = character(0), CIBLE = logical(0))
+                 REPERE_PAR = character(0), VARIANTE_MOT_CLE = character(0), CIBLE = logical(0))
   if (!length(lignes)) return(vide)
   refs <- d$codes_produit; mots <- norm_cle(d$mots_cles); marq <- d$marqueurs_ligne
   fmt_lot <- if (nzchar(d$regex_lot %||% "")) d$regex_lot else "[A-Z0-9][A-Z0-9./-]{2,}"
@@ -286,7 +308,9 @@ extraire_lignes_dispositif <- function(lignes, d) {
   re_ref <- if (length(refs)) paste0("(?i)\\b(", paste(refs, collapse = "|"), ")") else NA_character_
   cles <- norm_cle(lignes)
   est_ref  <- if (!is.na(re_ref)) str_detect(lignes, re_ref) else rep(FALSE, length(lignes))
-  est_mot  <- vapply(cles, \(k) length(mots) > 0 && any(str_detect(k, paste0("\\b", mots, "\\b"))), logical(1))
+  tol <- d$tolerance_orthographe %||% 0L
+  var_mot  <- unname(vapply(cles, \(k) variante_mot_cle(k, mots, tol), character(1)))
+  est_mot  <- !is.na(var_mot)
   est_marq <- vapply(cles, \(k) length(marq) > 0 && any(str_detect(k, marq)), logical(1))
   est_cible <- est_ref | est_mot | est_marq
   res <- list()
@@ -326,7 +350,8 @@ extraire_lignes_dispositif <- function(lignes, d) {
       LOT_FORMAT_OK = !is.na(lot) & (!nzchar(d$regex_lot %||% "") | str_detect(toupper(coalesce(lot, "")), regex(paste0("^", d$regex_lot, "$"), ignore_case = TRUE))),
       # ligne de traçabilité (tableau « date | heure | dispositif » ou « qté | article | ... ») ou simple mention dans le récit
       LIGNE_TRACABILITE = str_detect(l, "\\|") || !is.na(lot) || a_ref,
-      REPERE_PAR = if (a_ref) "reference" else if (a_mot) "mot-cle" else "libelle",
+      REPERE_PAR = if (a_ref) "reference" else if (a_mot && nzchar(var_mot[i])) "mot-cle approche" else if (a_mot) "mot-cle" else "libelle",
+      VARIANTE_MOT_CLE = if (a_mot && nzchar(var_mot[i])) var_mot[i] else NA_character_,
       CIBLE = TRUE)
   }
   if (!length(res)) vide else bind_rows(res)
@@ -442,7 +467,8 @@ analyser_document <- function(html, brut, cfg) {
     setNames(rep("dispositif", length(setdiff(termes_dispo, cfg$dispositif$lots_suivis))),
              setdiff(termes_dispo, cfg$dispositif$lots_suivis)),
     setNames(rep("lot", sum(!is.na(mat$LOT[mat$CIBLE]))), mat$LOT[mat$CIBLE & !is.na(mat$LOT)]),
-    setNames(rep("produit", nrow(mat)), mat$CODE_PRODUIT)
+    setNames(rep("produit", nrow(mat)), mat$CODE_PRODUIT),
+    { v <- unique(na.omit(mat$VARIANTE_MOT_CLE)); setNames(rep("dispositif", length(v)), v) }
   )
 
   list(
@@ -533,5 +559,9 @@ analyser_documents <- function(docs, cfg) {
   n_err <- sum(!is.na(err))
   log_msg("CRO analysés : ", nrow(documents), " (", sum(documents$MENTION_DISPOSITIF, na.rm = TRUE),
           " mentionnent le dispositif, ", nrow(materiel), " lignes de matériel, ", n_err, " erreur(s))")
+  if ("VARIANTE_MOT_CLE" %in% names(materiel) && any(!is.na(materiel$VARIANTE_MOT_CLE))) {
+    v <- sort(table(materiel$VARIANTE_MOT_CLE), decreasing = TRUE)
+    log_msg("Variantes orthographiques reconnues (a verifier) : ", paste0(names(v), " (", v, ")", collapse = ", "))
+  }
   list(documents = documents, rubriques = rubriques, materiel = materiel)
 }

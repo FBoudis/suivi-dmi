@@ -32,9 +32,11 @@ entree_lpp <- function(con_cora, cfg) {
 }
 
 # Requête Oracle Text : chaque terme entre accolades (échappe le tiret, recherche exacte)
-requete_texte <- function(termes) {
+requete_texte <- function(termes, approchee = FALSE) {
   termes <- unique(termes[nzchar(termes)])
-  paste0("q'[", paste0("{", termes, "}", collapse = " OR "), "]'")
+  # fuzzy Oracle Text pour les mots simples (≥ 4 lettres) : retrouve tyrex, tyrxx... ; exact sinon (tyr-x)
+  un <- function(t) if (approchee && str_detect(t, "^[A-Za-z0-9]{4,}$")) paste0("fuzzy({", t, "}, 60, 100, weight)") else paste0("{", t, "}")
+  paste0("q'[", paste(vapply(termes, un, character(1)), collapse = " OR "), "]'")
 }
 
 # Porte 3 : documents opératoires mentionnant un code produit ou un mot-clé (EDS)
@@ -44,7 +46,7 @@ entree_cro <- function(con_eds, cfg) {
   vide <- tibble(IEP = character(0), SOURCE = character(0), ID_ENTREPOT = character(0))
   if (!isTRUE(cfg$entree$cro) || length(termes) == 0) return(vide)
   sql <- charger_sql("eds_cro_entree",
-                     ":TEXT_QUERY:"     = requete_texte(termes),
+                     ":TEXT_QUERY:"     = requete_texte(termes, cfg$dispositif$recherche_approchee),
                      ":TYPE_DOC_REGEX:" = sql_str(cfg$perimetre$type_doc_regex),
                      ":DATE_DEBUT:"     = sql_date(cfg$perimetre$date_debut),
                      ":DATE_FIN:"       = sql_date(cfg$perimetre$date_fin))
@@ -53,7 +55,8 @@ entree_cro <- function(con_eds, cfg) {
   out <- res |>
     transmute(IEP = as.character(IEP), SOURCE = "CRO", ID_ENTREPOT = as.character(ID_ENTREPOT)) |>
     distinct()
-  log_msg("Entrée CRO (", paste(termes, collapse = ", "), ") : ",
+  log_msg("Entrée CRO (", paste(termes, collapse = ", "),
+          if (cfg$dispositif$recherche_approchee) ", recherche approchee" else "", ") : ",
           n_distinct(out$ID_ENTREPOT), " documents, ", n_distinct(out$IEP), " séjours")
   out
 }

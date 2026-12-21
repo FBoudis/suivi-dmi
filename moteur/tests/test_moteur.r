@@ -78,6 +78,12 @@ lt <- extraire_lignes_dispositif(c(
 verif(identical(lt$LOT[1:5], c("R123456", "R234567", "R345678", "R456789", "R567890")),
       "lots reels : tyrex, minuscules, NoR, LotR colle, code-barres")
 verif(all(is.na(lt$LOT[6:7])), "pas de lot emprunte a la ligne suivante du dispositif")
+verif(identical(lt$VARIANTE_MOT_CLE[1:2], c("tyrex", "tyrex")) && lt$REPERE_PAR[1] == "mot-cle approche",
+      "tyrex reconnu comme variante de tyrx")
+verif(identical(variante_mot_cle("pose d une enveloppe tryx", "tyrx", 1L), "tryx") &&
+        is.na(variante_mot_cle("type de boitier", "tyrx", 1L)), "variantes : inversion acceptee, mot voisin refuse")
+verif(grepl("fuzzy({tyrx}", requete_texte(c("tyrx", "tyr-x"), TRUE), fixed = TRUE) &&
+        grepl("{tyr-x}", requete_texte(c("tyrx", "tyr-x"), TRUE), fixed = TRUE), "recherche approchee : fuzzy sur tyrx, exact sur tyr-x")
 verif(lt$LIGNE_TRACABILITE[6] && !lt$LIGNE_TRACABILITE[7], "tracabilite sans lot vs simple mention dans le recit")
 
 cat("\n", if (echecs == 0) "Tous les tests passent" else paste(echecs, "echec(s)"), "\n")
