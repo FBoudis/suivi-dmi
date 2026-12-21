@@ -45,26 +45,48 @@ etape <- function(nom, progression) {
   set_status(nom, progression = progression)
 }
 
-# Avancement à l'intérieur d'une étape longue : une ligne de journal environ tous les 5 %
-# (et au moins toutes les 30 secondes), avec estimation du temps restant ; status.json mis à jour.
-progres_debut <- function(n, quoi) {
-  .moteur$pg <- list(n = n, quoi = quoi, t0 = Sys.time(), dernier = Sys.time(),
-                     pas = max(1L, as.integer(ceiling(n / 20))))
-  log_msg("  ", quoi, " : 0 / ", n)
+# Avancement à l'intérieur d'une étape longue.
+# - Console : une barre de progression interactive (cli) qui se met à jour sur place, sans remplir la console.
+# - log.txt et status.json : une ligne environ tous les 5 % (et au moins toutes les 30 s), avec temps restant,
+#   pour l'application et pour relire après coup.
+fmt_duree <- function(s) if (is.na(s)) "?" else if (s < 90) paste0(round(s), " s") else paste0(round(s / 60, 1), " min")
+
+log_fichier <- function(...) {
+  if (is.null(.moteur$log_file)) return(invisible())
+  cat(format(Sys.time(), "%H:%M:%S"), "  ", paste0(...), "\n", file = .moteur$log_file, append = TRUE, sep = "")
 }
+
+progres_debut <- function(n, quoi) {
+  barre <- NULL
+  if (interactive() && requireNamespace("cli", quietly = TRUE)) {
+    barre <- cli::cli_progress_bar(
+      name = quoi, total = n, clear = TRUE, .envir = .moteur,
+      format = "{cli::pb_name} {cli::pb_bar} {cli::pb_current}/{cli::pb_total} | {cli::pb_percent} | reste ~{cli::pb_eta}")
+  }
+  .moteur$pg <- list(n = n, quoi = quoi, t0 = Sys.time(), dernier = Sys.time(), barre = barre,
+                     pas = max(1L, as.integer(ceiling(n / 20))))
+  log_fichier("  ", quoi, " : 0 / ", n)
+}
+
 progres <- function(i) {
   pg <- .moteur$pg
   if (is.null(pg)) return(invisible())
+  if (!is.null(pg$barre)) cli::cli_progress_update(id = pg$barre, set = i, .envir = .moteur)
   maintenant <- Sys.time()
-  if (i < pg$n && i %% pg$pas != 0 && difftime(maintenant, pg$dernier, units = "secs") < 30) return(invisible())
+  fini <- i >= pg$n
+  if (!fini && i %% pg$pas != 0 && difftime(maintenant, pg$dernier, units = "secs") < 30) return(invisible())
   ecoule <- as.numeric(difftime(maintenant, pg$t0, units = "secs"))
   reste <- if (i > 0) ecoule / i * (pg$n - i) else NA
-  fmt <- function(s) if (is.na(s)) "?" else if (s < 90) paste0(round(s), " s") else paste0(round(s / 60, 1), " min")
-  msg <- paste0(pg$quoi, " : ", i, " / ", pg$n, " (", round(100 * i / pg$n), " %), ecoule ", fmt(ecoule),
-                if (i < pg$n) paste0(", reste ~", fmt(reste)) else "")
-  log_msg("  ", msg)
+  msg <- paste0(pg$quoi, " : ", i, " / ", pg$n, " (", round(100 * i / pg$n), " %), ecoule ", fmt_duree(ecoule),
+                if (!fini) paste0(", reste ~", fmt_duree(reste)) else "")
+  log_fichier("  ", msg)
   set_status(.moteur$etape_courante %||% "", progression = .moteur$progression_courante, message = msg)
   .moteur$pg$dernier <- maintenant
+  if (fini) {
+    if (!is.null(pg$barre)) cli::cli_progress_done(id = pg$barre, .envir = .moteur)
+    message(format(Sys.time(), "%H:%M:%S"), "    ", pg$quoi, " : ", pg$n, " en ", fmt_duree(ecoule))
+    .moteur$pg <- NULL
+  }
   invisible()
 }
 
@@ -253,7 +275,7 @@ requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
         .moteur$valeurs_en_erreur <- c(.moteur$valeurs_en_erreur, v)
         return(list(NULL))
       }
-      log_msg("Paquet de ", length(v), " valeurs toujours en erreur, recoupe en deux")
+      log_fichier("Paquet de ", length(v), " valeurs toujours en erreur, recoupe en deux")
       moitie <- ceiling(length(v) / 2)
       return(c(executer(v[seq_len(moitie)]), executer(v[-seq_len(moitie)])))
     }
