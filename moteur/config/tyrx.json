@@ -3,7 +3,7 @@
     "nom": "TYRX",
     "codes_lpp": ["3412370"],
     "codes_produit": ["CMRM6133INT", "CMRM6122INT"],
-    "mots_cles": ["tyrx", "tyr-x", "enveloppe antibacterienne"],
+    "mots_cles": ["tyrx", "tyr-x"],
     "lots_suivis": ["R220525"],
     "marqueurs_ligne": ["treillis.*antibact", "envelop.*antibact"],
     "regex_lot": "R\\d{6}",

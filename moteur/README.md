@@ -52,9 +52,9 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 | `job_id` | nom du dossier de sortie (généré par l'application ; sinon horodatage) | |
 | `dispositif.nom` | libellé | `TYRX` |
 | `dispositif.codes_lpp` | codes LPP (7 chiffres) | `3412370` |
-| `dispositif.codes_produit` | références produit (cherchées dans les CRO, repèrent la ligne du dispositif) | `CMRM6133INT`, `CMRM6122INT` |
-| `dispositif.mots_cles` | mots cherchés dans les CRO et dans les lignes de matériel | `tyrx`, `tyr-x`, `enveloppe antibacterienne` |
-| `dispositif.lots_suivis` | lots d'intérêt : cherchés dans les CRO, signalés par `LOT_SUIVI` | `R220525` |
+| `dispositif.codes_produit` | références produit : repèrent la ligne du dispositif dans un CRO (pas utilisées pour trouver les CRO) | `CMRM6133INT`, `CMRM6122INT` |
+| `dispositif.mots_cles` | **seuls termes de la recherche des CRO** (porte d'entrée), aussi utilisés dans les lignes de matériel | `tyrx`, `tyr-x` |
+| `dispositif.lots_suivis` | lots d'intérêt, signalés par `LOT_SUIVI` (pas utilisés pour trouver les CRO) | `R220525` |
 | `dispositif.marqueurs_ligne` | regex sur le libellé (minuscules sans accents) qui repèrent aussi la ligne du dispositif | `treillis.*antibact`, `envelop.*antibact` |
 | `dispositif.regex_lot` | format attendu du lot (sert à lire un lot sans le mot « lot » et au niveau de confiance) | `R\d{6}` |
 | `dispositif.regex_code_produit` | format générique des références des autres produits (reste du matériel) | `\b[A-Z]{2,6}\d[A-Z0-9]{2,}\b` |

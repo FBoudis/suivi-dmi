@@ -187,7 +187,8 @@ valider_config <- function(cfg) {
 
   a_iep <- length(e$iep) > 0 || !is.null(e$fichier_iep)
   a_lpp <- isTRUE(e$lpp) && length(d$codes_lpp) > 0
-  a_cro <- isTRUE(e$cro) && length(termes) > 0
+  a_cro <- isTRUE(e$cro) && length(d$mots_cles) > 0
+  if (isTRUE(e$cro) && !length(d$mots_cles)) err <- c(err, "Porte CRO activée sans mot-clé : renseigner dispositif.mots_cles.")
   if (!a_iep && !a_lpp && !a_cro) err <- c(err, "Aucune porte d'entrée exploitable : fournir des IEP, des codes LPP ou des termes à chercher dans les CRO.")
   if (isTRUE(e$lpp) && length(d$codes_lpp) == 0 && !a_iep && !a_cro) err <- c(err, "Entrée LPP cochée sans code LPP.")
   if (!is.null(e$fichier_iep) && !file.exists(e$fichier_iep)) err <- c(err, paste0("Fichier d'IEP introuvable : ", e$fichier_iep))

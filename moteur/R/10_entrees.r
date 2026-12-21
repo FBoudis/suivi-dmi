@@ -39,7 +39,8 @@ requete_texte <- function(termes) {
 
 # Porte 3 : documents opératoires mentionnant un code produit ou un mot-clé (EDS)
 entree_cro <- function(con_eds, cfg) {
-  termes <- c(cfg$dispositif$codes_produit, cfg$dispositif$mots_cles, cfg$dispositif$lots_suivis)
+  # Recherche des CRO : mots-clés seuls (références, lots et marqueurs servent à lire les CRO, pas à les trouver)
+  termes <- cfg$dispositif$mots_cles
   vide <- tibble(IEP = character(0), SOURCE = character(0), ID_ENTREPOT = character(0))
   if (!isTRUE(cfg$entree$cro) || length(termes) == 0) return(vide)
   sql <- charger_sql("eds_cro_entree",
