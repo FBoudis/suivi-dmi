@@ -34,7 +34,7 @@
     "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
     "dossier_sortie": "../03_LIVRABLES/moteur",
     "connexions": {"eds": "eds", "cora": "cora"},
-    "chunk_documents": 50,
+    "chunk_documents": 10,
     "workers": 1
   }
 }

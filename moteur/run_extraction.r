@@ -52,6 +52,7 @@ run_extraction <- function(chemin_config) {
   if (normalizePath(chemin_config) != normalizePath(file.path(dossier_job, "job.json"), mustWork = FALSE))
     file.copy(chemin_config, file.path(dossier_job, "job.json"), overwrite = TRUE)
   .moteur$dir_sql <- file.path(dossier_moteur, "sql")
+  .moteur$valeurs_en_erreur <- character(0)
 
   etape("Initialisation", 0)
   log_msg("Job ", job_id, " : ", cfg$dispositif$nom, " du ", cfg$perimetre$date_debut, " au ", cfg$perimetre$date_fin)

@@ -14,7 +14,10 @@ controles <- function(res, cro, actes, inclusion, cfg, nb_opposition = 0) {
   }
   datees <- p |> filter(!is.na(DATE_POSE))
 
+  err <- unique(.moteur$valeurs_en_erreur)
   out <- list(
+    ctl(tibble(IEP = err), "requete", "Valeur ignoree apres erreur SQL repetee",
+        "Requete en erreur meme seule (voir log.txt) : donnees manquantes pour cette valeur"),
     ctl(p |> filter(DOUBLON_LPP), "pose", "Lignes LPP en double",
         paste0(p$NB_LIGNES_LPP[p$DOUBLON_LPP], " lignes pour ", p$NB_LIGNES_LPP_RETENUES[p$DOUBLON_LPP], " retenue(s)")),
     ctl(p |> filter(STATUT_POSE == "CRO sans LPP"), "pose", "Dispositif cite au CRO sans ligne LPP",

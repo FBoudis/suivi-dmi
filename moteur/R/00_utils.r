@@ -80,7 +80,7 @@ config_defaut <- function() {
       dbconnect_path = "D:/PackagesR/DBConnect2/main.r",
       dossier_sortie = "../03_LIVRABLES/moteur",
       connexions     = list(eds = "eds", cora = "cora"),
-      chunk_documents = 50,
+      chunk_documents = 10,
       workers         = 1
     )
   )
@@ -185,12 +185,27 @@ requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
   if (length(valeurs) == 0) return(NULL)
   taille <- if (is.null(chunk)) TAILLE_LISTE_SQL else min(chunk, TAILLE_LISTE_SQL)
   paquets <- split(valeurs, ceiling(seq_along(valeurs) / taille))
-  res <- lapply(paquets, function(v) {
-    r <- if (is.null(chunk)) extractData(con, sql, param, list(v))
-         else extractData2(con, sql, param, list(v), chunk_size = chunk)
-    if (is.null(r) || nrow(r) == 0) return(NULL)
-    normaliser_resultat(r)
-  })
+  # Un paquet en erreur (ex. « Violation de protocole » au fetch de CLOB volumineux)
+  # est recoupé en deux, jusqu'à une valeur ; une valeur seule en erreur est journalisée et ignorée.
+  executer <- function(v) {
+    r <- tryCatch(
+      if (is.null(chunk)) extractData(con, sql, param, list(v))
+      else extractData2(con, sql, param, list(v), chunk_size = min(chunk, length(v))),
+      error = function(e) e)
+    if (inherits(r, "error")) {
+      if (length(v) == 1) {
+        log_msg("ERREUR requete ignoree pour la valeur ", v, " : ", conditionMessage(r))
+        .moteur$valeurs_en_erreur <- c(.moteur$valeurs_en_erreur, v)
+        return(list(NULL))
+      }
+      log_msg("Paquet de ", length(v), " valeurs en erreur (", conditionMessage(r), "), recoupe en deux")
+      moitie <- ceiling(length(v) / 2)
+      return(c(executer(v[seq_len(moitie)]), executer(v[-seq_len(moitie)])))
+    }
+    if (is.null(r) || nrow(r) == 0) return(list(NULL))
+    list(normaliser_resultat(r))
+  }
+  res <- unlist(lapply(paquets, executer), recursive = FALSE)
   res <- Filter(Negate(is.null), res)
   if (length(res) == 0) return(NULL)
   dplyr::bind_rows(res)
