@@ -42,6 +42,10 @@ verif(pose("900002")$ID_INTERVENTION == "I3", "900002 : intervention avec actes 
 verif(pose("900002")$RSS == "R2a" && pose("900002")$GHM == "05K141", "900002 : RSS couvrant la date de pose")
 verif(pose("900003")$LOT_CRO == "8812-C", "900003 : lot sur la ligne suivante (texte brut)")
 verif(pose("900003")$ECART_POSE_INTERVENTION == 1, "900003 : intervention a J+1")
+verif(pose("900001")$CONFIANCE_LOT == "Fiable", "900001 : lot fiable (code + lot meme ligne)")
+verif(pose("900003")$CONFIANCE_LOT == "A verifier" && grepl("ligne suivante", pose("900003")$RAISON_CONFIANCE_LOT),
+      "900003 : lot a verifier (ligne suivante)")
+verif(pose("900002")$CONFIANCE_LOT == "Sans CRO citant le dispositif", "900002 : pas de CRO citant le dispositif")
 verif(pose("900003")$LIEN_ACTE == "meme_jour", "900003 : actes par repli meme jour")
 verif(pose("900004")$STATUT_POSE == "CRO sans LPP", "900004 : CRO sans LPP")
 verif(pose("900004")$DATE_POSE == as.Date("2025-06-02"), "900004 : date de pose = date d'intervention du CRO")

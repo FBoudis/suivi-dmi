@@ -27,6 +27,8 @@ controles <- function(res, cro, actes, inclusion, cfg, nb_opposition = 0) {
         if_else(is.na(p$ID_ENTREPOT_CRO[p$STATUT_POSE == "LPP sans CRO mentionnant le dispositif"]),
                 "Aucun CRO proche de la date de pose", "CRO proche trouve sans mention du dispositif")),
     ctl(p |> filter(SOURCE_CRO, !LOT_RETROUVE), "pose", "Lot non retrouve dans le CRO", "Extraction code produit -> lot sans resultat"),
+    ctl(p |> filter(CONFIANCE_LOT == "A verifier"), "pose", "Lot a verifier",
+        p$RAISON_CONFIANCE_LOT[p$CONFIANCE_LOT == "A verifier"]),
     ctl(datees |> filter(is.na(ID_INTERVENTION)), "pose", "Aucune intervention bloc rattachee",
         paste0("Pas d'intervention a +/- ", tol, " jour(s) de la pose")),
     ctl(datees |> filter(!is.na(ECART_POSE_INTERVENTION), ECART_POSE_INTERVENTION != 0), "pose",

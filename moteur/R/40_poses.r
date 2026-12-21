@@ -124,6 +124,7 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     mutate(ID_ENTREPOT_CRO = coalesce(ID_ENTREPOT_CRO, ID_ENTREPOT_PROCHE)) |>
     select(-ID_ENTREPOT_PROCHE)
 
+  codes_cfg <- unlist(cfg$dispositif$codes_produit)
   mat_cible <- cro$materiel
   mat_cible <- if (nrow(mat_cible)) mat_cible |>
     filter(CIBLE) |>
@@ -131,16 +132,38 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     summarise(CODE_PRODUIT_CRO = paste(unique(CODE_PRODUIT), collapse = ", "),
               LIBELLE_PRODUIT_CRO = paste(unique(LIBELLE_PRODUIT), collapse = " / "),
               LOT_CRO = paste(unique(na.omit(LOT)), collapse = ", "),
+              .NB_LOTS = n_distinct(na.omit(LOT)),
+              .CODE_CONFIGURE = any(CODE_PRODUIT %in% codes_cfg & !is.na(LOT)),
+              .LOT_MEME_LIGNE = any(!is.na(LOT) & !LOT_LIGNE_SUIVANTE),
               .groups = "drop") |>
     mutate(LOT_CRO = na_if(LOT_CRO, "")) else
-    tibble(ID_ENTREPOT = character(0), CODE_PRODUIT_CRO = character(0), LIBELLE_PRODUIT_CRO = character(0), LOT_CRO = character(0))
+    tibble(ID_ENTREPOT = character(0), CODE_PRODUIT_CRO = character(0), LIBELLE_PRODUIT_CRO = character(0),
+           LOT_CRO = character(0), .NB_LOTS = integer(0), .CODE_CONFIGURE = logical(0), .LOT_MEME_LIGNE = logical(0))
 
   poses <- poses |>
     left_join(docs |> select(ID_ENTREPOT_CRO = ID_ENTREPOT, TYPE_DOC_CRO = TYPE_DOC, TITRE_CRO = TITRE,
                              DATESIGNATURE_CRO = DATESIGNATURE, DATE_INTERVENTION_CRO,
                              INDICATION, MOTIF_CATEGORIE), by = "ID_ENTREPOT_CRO") |>
     left_join(mat_cible |> rename(ID_ENTREPOT_CRO = ID_ENTREPOT), by = "ID_ENTREPOT_CRO") |>
-    mutate(LOT_RETROUVE = !is.na(LOT_CRO))
+    mutate(LOT_RETROUVE = !is.na(LOT_CRO),
+           # Niveau de confiance du lot, pour l'utilisateur :
+           # Fiable     : code produit configuré (R220525) et lot sur la même ligne, un seul lot
+           # A verifier : lot trouvé mais repéré par mot-clé seulement, pris sur une ligne suivante, ou plusieurs lots
+           # Absent     : CRO citant le dispositif, aucun lot lu ; Sans CRO : pas de CRO citant le dispositif
+           CONFIANCE_LOT = case_when(
+             LOT_RETROUVE & .CODE_CONFIGURE & .LOT_MEME_LIGNE & .NB_LOTS == 1 ~ "Fiable",
+             LOT_RETROUVE ~ "A verifier",
+             coalesce(SOURCE_CRO, FALSE) ~ "Absent",
+             TRUE ~ "Sans CRO citant le dispositif"),
+           RAISON_CONFIANCE_LOT = case_when(
+             CONFIANCE_LOT == "Fiable" ~ "Code produit et lot sur la meme ligne",
+             CONFIANCE_LOT == "A verifier" ~ str_remove(paste0(
+               if_else(!coalesce(.CODE_CONFIGURE, FALSE), " ; repere par mot-cle sans code produit", ""),
+               if_else(!coalesce(.LOT_MEME_LIGNE, FALSE), " ; lot lu sur une ligne suivante", ""),
+               if_else(coalesce(.NB_LOTS, 0L) > 1, " ; plusieurs lots", "")), "^ ; "),
+             CONFIANCE_LOT == "Absent" ~ "Dispositif cite mais aucune ligne code / lot reconnue",
+             TRUE ~ NA_character_)) |>
+    select(-.NB_LOTS, -.CODE_CONFIGURE, -.LOT_MEME_LIGNE)
 
   # -------------------------------------------------------------------
   # 5. Intervention bloc la plus proche (à écart égal : celle qui a des actes classants)
@@ -281,7 +304,8 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
                                        if_else(ENTREE_LISTE %in% TRUE, "LISTE+", "")), "\\+$")
     ) |>
     relocate(POSE_ID, IPP, IEP, DATE_POSE, STATUT_POSE, SOURCES_POSE, AGE_POSE, CLASSE_AGE, SEXE,
-             GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, MOTIF_CATEGORIE, LOT_CRO) |>
+             GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, LIBELLE_ACTE_PRINCIPAL, MOTIF_CATEGORIE,
+             LOT_CRO, CONFIANCE_LOT, RAISON_CONFIANCE_LOT) |>
     arrange(IEP, DATE_POSE)
 
   # Table séjours (une ligne par IEP de la population)
