@@ -13,7 +13,7 @@
 dico_rubriques_defaut <- function() {
   data.frame(
     CONCEPT = c("DATE_INTERVENTION", "ACTE", "INDICATION", "OPERATEUR", "URGENCE", "DEPENDANCE",
-                "SECTEUR", "BLOC", "SALLE", "ANESTHESIE", "MATERIEL", "COMPLICATIONS"),
+                "SECTEUR", "BLOC", "SALLE", "ANESTHESIE", "MATERIEL", "COMPLICATIONS", "AUTRE"),
     REGEX = c(
       "^date( de l intervention| d intervention| operatoire)?$",
       "^(actes?( operatoires?| realises?)?|intervention( realisee)?|geste|procedure|operation)$",
@@ -25,8 +25,10 @@ dico_rubriques_defaut <- function() {
       "^bloc$",
       "^salle$",
       "^(anesthesie|type d anesthesie)$",
-      "^(materiel( implante| utilise)?|dispositifs?( medicaux)?( implantables?)?|dmi|tracabilite( des dmi)?|implants?)$",
-      "^(complications?|incidents?)$"
+      "^(materiels?( implantes?| utilises?)?|dispositifs?( medicaux)?( implantables?)?|dmi|d m [isu]( utilises?)?|tracabilite( des dmi)?|implants?)$",
+      "^(complications?|incidents?)$",
+      # rubriques connues sans usage dans le moteur (modèle de CRO du bloc)
+      "^(ecologie|equipe d intervention|horodatage|no ipp|infirmieres?|observations?)$"
     ),
     stringsAsFactors = FALSE
   )
@@ -250,6 +252,65 @@ extraire_materiel <- function(lignes, regex_code, codes_produit = character(0)) 
 }
 
 # ---------------------------------------------------------------------
+# Lignes du dispositif suivi (formats réels TYRX, 21/12/2026) :
+#   "1 | 81414 | #TREILLIS LARGE ANTIBACT ABSORB TYRX CMRM6133INT* | CMRM6133INT Lot : R220525"
+#   "10/01/2024 | 11:01 | TYRX 7.4CM X 8.5CM - lot R220525"
+#   "05/01/2024 | 09:08 | ENVELOPPE ANTIBACTERIENNE - R220525"
+# Une ligne est retenue si elle contient une référence produit, un mot-clé ou un marqueur de libellé.
+# Lot : d'abord après le mot « lot », sinon un identifiant au format regex_lot sur la ligne,
+# sinon « lot » sur l'une des 2 lignes suivantes.
+# ---------------------------------------------------------------------
+extraire_lignes_dispositif <- function(lignes, d) {
+  vide <- tibble(N_LIGNE = integer(0), CODE_PRODUIT = character(0), LIBELLE_PRODUIT = character(0),
+                 LOT = character(0), LIGNE_SOURCE = character(0), LOT_LIGNE_SUIVANTE = logical(0),
+                 LOT_MOT_LOT = logical(0), LOT_FORMAT_OK = logical(0), REPERE_PAR = character(0), CIBLE = logical(0))
+  if (!length(lignes)) return(vide)
+  refs <- d$codes_produit; mots <- norm_cle(d$mots_cles); marq <- d$marqueurs_ligne
+  fmt_lot <- if (nzchar(d$regex_lot %||% "")) d$regex_lot else "[A-Z0-9][A-Z0-9./-]{2,}"
+  re_lot_mot <- paste0("(?i)\\blot\\b\\s*(?:n[o\u00b0]?\\.?\\s*)?[:#.-]?\\s*(", fmt_lot, ")")
+  re_ref <- if (length(refs)) paste0("(?i)\\b(", paste(refs, collapse = "|"), ")") else NA_character_
+  cles <- norm_cle(lignes)
+  res <- list()
+  for (i in seq_along(lignes)) {
+    l <- lignes[i]; k <- cles[i]
+    a_ref  <- !is.na(re_ref) && str_detect(l, re_ref)
+    a_mot  <- length(mots) > 0 && any(str_detect(k, paste0("\\b", mots, "\\b")))
+    a_marq <- length(marq) > 0 && any(str_detect(k, marq))
+    if (!(a_ref || a_mot || a_marq)) next
+    code <- if (a_ref) toupper(str_match(l, re_ref)[1, 2]) else NA_character_
+    lot <- NA_character_; mot_lot <- FALSE; suivante <- FALSE
+    m <- str_match(l, re_lot_mot)
+    if (!is.na(m[1, 1])) { lot <- m[1, 2]; mot_lot <- TRUE }
+    else if (nzchar(d$regex_lot %||% "")) {
+      cand <- str_extract_all(l, paste0("\\b", d$regex_lot, "\\b"))[[1]]
+      cand <- setdiff(cand, code)
+      if (length(cand)) lot <- cand[1]
+    }
+    if (is.na(lot)) for (j in 1:2) {
+      if (i + j > length(lignes)) break
+      m <- str_match(lignes[i + j], re_lot_mot)
+      if (!is.na(m[1, 1])) { lot <- m[1, 2]; mot_lot <- TRUE; suivante <- TRUE; break }
+    }
+    # libellé : la cellule qui porte la référence, le mot-clé ou le marqueur, sans le lot
+    cells <- str_trim(str_split(l, "\\|")[[1]])
+    cle_cells <- norm_cle(cells)
+    porte <- (if (!is.na(re_ref)) str_detect(cells, re_ref) else FALSE) |
+      vapply(cle_cells, \(c) (length(mots) > 0 && any(str_detect(c, paste0("\\b", mots, "\\b")))) ||
+                              (length(marq) > 0 && any(str_detect(c, marq))), logical(1))
+    lib <- if (any(porte)) cells[which(porte)[1]] else l
+    lib <- lib |> str_remove(re_lot_mot) |> str_remove(paste0("\\b", fmt_lot, "\\s*$")) |>
+      str_remove_all("^[\\s#:;,.-]+|[\\s*:;,.-]+$") |> str_squish()
+    res[[length(res) + 1]] <- tibble(
+      N_LIGNE = i, CODE_PRODUIT = code, LIBELLE_PRODUIT = lib, LOT = lot, LIGNE_SOURCE = l,
+      LOT_LIGNE_SUIVANTE = suivante, LOT_MOT_LOT = mot_lot,
+      LOT_FORMAT_OK = !is.na(lot) & (!nzchar(d$regex_lot %||% "") | str_detect(coalesce(lot, ""), paste0("^", d$regex_lot, "$"))),
+      REPERE_PAR = if (a_ref) "reference" else if (a_mot) "mot-cle" else "libelle",
+      CIBLE = TRUE)
+  }
+  if (!length(res)) vide else bind_rows(res)
+}
+
+# ---------------------------------------------------------------------
 # Date d'intervention dans le CRO
 # ---------------------------------------------------------------------
 parse_date_fr <- function(x) {
@@ -333,24 +394,23 @@ analyser_document <- function(html, brut, cfg) {
   lignes <- doc_to_lines(html, brut, mode)
   dico <- cfg$rubriques_cro
   rub <- decouper_rubriques(lignes, dico)
-  mat <- extraire_materiel(lignes, cfg$dispositif$regex_code_produit, cfg$dispositif$codes_produit)
-
-  # cible : code produit configuré, ou mot-clé présent dans le libellé
-  mots <- norm_cle(cfg$dispositif$mots_cles)
-  mat <- mat |> mutate(
-    CIBLE = CODE_PRODUIT %in% cfg$dispositif$codes_produit |
-      (length(mots) > 0 & vapply(norm_cle(LIBELLE_PRODUIT), \(l) any(str_detect(l, fixed(mots))), logical(1)))
-  )
+  # Lignes du dispositif suivi, puis reste du matériel (autres produits, CIBLE = FALSE)
+  cible <- extraire_lignes_dispositif(lignes, cfg$dispositif)
+  reste <- setdiff(seq_along(lignes), cible$N_LIGNE)
+  autres <- extraire_materiel(lignes[reste], cfg$dispositif$regex_code_produit) |> mutate(N_LIGNE = reste[N_LIGNE])
+  mat <- bind_rows(cible, autres |> mutate(CIBLE = FALSE))
 
   texte_norm <- norm_cle(paste(lignes, collapse = " "))
-  termes_dispo <- c(cfg$dispositif$codes_produit, cfg$dispositif$mots_cles)
+  termes_dispo <- c(cfg$dispositif$codes_produit, cfg$dispositif$mots_cles, cfg$dispositif$lots_suivis)
+  # mention du dispositif : référence, mot-clé ou marqueur de libellé
   trouves <- termes_dispo[vapply(norm_cle(termes_dispo), \(t) str_detect(texte_norm, paste0("\\b", t, "\\b")), logical(1))]
 
   indication <- rub$VALEUR[rub$CONCEPT == "INDICATION" & nzchar(rub$VALEUR)]
   indication <- if (length(indication)) paste(unique(indication), collapse = " / ") else NA_character_
 
   termes_html <- c(
-    setNames(rep("dispositif", length(termes_dispo)), termes_dispo),
+    setNames(rep("dispositif", length(setdiff(termes_dispo, cfg$dispositif$lots_suivis))),
+             setdiff(termes_dispo, cfg$dispositif$lots_suivis)),
     setNames(rep("lot", sum(!is.na(mat$LOT[mat$CIBLE]))), mat$LOT[mat$CIBLE & !is.na(mat$LOT)]),
     setNames(rep("produit", nrow(mat)), mat$CODE_PRODUIT)
   )
@@ -360,7 +420,7 @@ analyser_document <- function(html, brut, cfg) {
     NB_LIGNES             = length(lignes),
     TEXTE_LIGNES          = paste(lignes, collapse = "\n"),
     DATE_INTERVENTION_CRO = date_intervention_cro(rub, lignes),
-    MENTION_DISPOSITIF    = length(trouves) > 0 || any(mat$CIBLE),
+    MENTION_DISPOSITIF    = length(trouves) > 0 || nrow(cible) > 0,
     TERMES_TROUVES        = paste(trouves, collapse = ", "),
     INDICATION            = indication,
     MOTIF_CATEGORIE       = categoriser_motif(indication, cfg$motifs),

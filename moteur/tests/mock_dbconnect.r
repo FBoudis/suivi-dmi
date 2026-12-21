@@ -25,9 +25,9 @@ doc1 <- html_pos(list(
   list(top = 150, cells = list(c(50, "Indication"), c(260, ": Changement de bo&icirc;tier pour usure de pile"))),
   list(top = 170, cells = list(c(50, "Op&eacute;rateur :"), c(260, "Dr X"))),
   list(top = 200, cells = list(c(50, "Mat&eacute;riel implant&eacute; :"))),
-  list(top = 220, cells = list(c(50, "R220525"), c(140, "Treillis antibact absorb M"), c(420, "LOT 4711AB"))),
+  list(top = 220, cells = list(c(50, "1"), c(80, "81414"), c(140, "#TREILLIS LARGE ANTIBACT ABSORB TYRX CMRM6133INT*"), c(420, "CMRM6133INT Lot : R220525"))),
   list(top = 222, cells = list(c(600, "Exp 2027-01"))),
-  list(top = 240, cells = list(c(50, "D123456"), c(140, "Boitier DAI simple chambre"), c(420, "Lot: X99-7"))),
+  list(top = 240, cells = list(c(50, "1"), c(80, "70021"), c(140, "Boitier DAI simple chambre DVFB1D4"), c(420, "DVFB1D4 Lot: X99-7"))),
   list(top = 270, cells = list(c(50, "Compte rendu :"), c(260, "Mise en place d'une enveloppe TYRX dans la loge.")))
 ))
 
@@ -35,11 +35,11 @@ doc2 <- paste0("<html><head></head><body><p>Date : 20/05/2024</p><p>Indication :
                "<table><tr><td>Mat&eacute;riel</td><td>Stimulateur double chambre</td></tr></table></body></html>")
 
 doc3_brut <- paste("COMPTE RENDU OPERATOIRE", "Date : 07/01/2025", "Indication: infection de loge, reprise",
-                   "Matériel :", "R220525 Treillis antibacterien absorbable", "N° de lot : 8812-C", "Suites simples", sep = "\n")
+                   "Matériel :", "07/01/2025 | 10:12 | Treillis antibacterien absorbable", "N° de lot : R881201", "Suites simples", sep = "\n")
 
 doc4 <- paste0("<html><head></head><body><p>Date de l'intervention : 02/06/2025</p>",
                "<p>Motif de l'intervention : pr&eacute;vention primaire, cardiopathie isch&eacute;mique</p>",
-               "<p>Dispositifs m&eacute;dicaux implantables : R220525 Treillis antibact absorb L Lot 5566</p>",
+               "<p>Dispositifs m&eacute;dicaux implantables :</p><p>02/06/2025 | 11:17 | ENVELOPPE ANTIBACTERIENNE - R556601</p>",
                "<p>Enveloppe TYRX positionn&eacute;e autour du bo&icirc;tier.</p><p>Hémostase : soigneuse</p></body></html>")
 
 mock <- list(

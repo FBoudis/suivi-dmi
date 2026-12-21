@@ -103,7 +103,10 @@ config_defaut <- function() {
       codes_lpp          = character(0),
       codes_produit      = character(0),
       mots_cles          = character(0),
-      regex_code_produit = "\\b[A-Z]\\d{6}\\b"
+      marqueurs_ligne    = character(0),
+      lots_suivis        = character(0),
+      regex_lot          = "",
+      regex_code_produit = "\\b[A-Z]{2,6}\\d[A-Z0-9]{2,}\\b"
     ),
     entree = list(
       iep         = character(0),
@@ -147,6 +150,9 @@ lire_config <- function(chemin) {
   cfg$dispositif$codes_lpp     <- str_trim(as.character(unlist(cfg$dispositif$codes_lpp)))
   cfg$dispositif$codes_produit <- str_trim(as.character(unlist(cfg$dispositif$codes_produit)))
   cfg$dispositif$mots_cles     <- str_trim(as.character(unlist(cfg$dispositif$mots_cles)))
+  cfg$dispositif$marqueurs_ligne <- str_trim(as.character(unlist(cfg$dispositif$marqueurs_ligne)))
+  cfg$dispositif$lots_suivis   <- toupper(str_trim(as.character(unlist(cfg$dispositif$lots_suivis))))
+  cfg$dispositif$regex_lot     <- as.character(cfg$dispositif$regex_lot %||% "")
   cfg$entree$iep               <- str_trim(as.character(unlist(cfg$entree$iep)))
   cfg$perimetre$date_debut     <- as.Date(cfg$perimetre$date_debut %||% NA)
   cfg$perimetre$date_fin       <- as.Date(cfg$perimetre$date_fin %||% NA)
@@ -171,9 +177,9 @@ valider_config <- function(cfg) {
   bad_lpp <- d$codes_lpp[!str_detect(d$codes_lpp, "^\\d{7}$")]
   if (length(bad_lpp)) err <- c(err, paste0("Codes LPP invalides (7 chiffres attendus) : ", paste(bad_lpp, collapse = ", ")))
 
-  termes <- c(d$codes_produit, d$mots_cles)
+  termes <- c(d$codes_produit, d$mots_cles, d$lots_suivis)
   bad_t <- termes[!str_detect(termes, "^[A-Za-z0-9][A-Za-z0-9 _-]*$")]
-  if (length(bad_t)) err <- c(err, paste0("Codes produit / mots-clés : caractères non autorisés dans ", paste(bad_t, collapse = ", ")))
+  if (length(bad_t)) err <- c(err, paste0("Codes produit / mots-clés / lots : caractères non autorisés dans ", paste(bad_t, collapse = ", ")))
 
   a_iep <- length(e$iep) > 0 || !is.null(e$fichier_iep)
   a_lpp <- isTRUE(e$lpp) && length(d$codes_lpp) > 0
@@ -184,6 +190,8 @@ valider_config <- function(cfg) {
 
   if (!regex_valide(p$type_doc_regex))       err <- c(err, "Expression des types de documents invalide.")
   if (!regex_valide(d$regex_code_produit))   err <- c(err, "Expression du format de code produit invalide.")
+  if (nzchar(d$regex_lot) && !regex_valide(d$regex_lot)) err <- c(err, "Expression du format de lot invalide.")
+  for (m in d$marqueurs_ligne) if (!regex_valide(m)) err <- c(err, paste0("Marqueur de ligne invalide : ", m))
   if (is.na(cfg$regles$tolerance_jours) || cfg$regles$tolerance_jours < 0 || cfg$regles$tolerance_jours > 30)
     err <- c(err, "Tolérance pose / intervention : entier entre 0 et 30 attendu.")
 

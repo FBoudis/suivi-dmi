@@ -52,9 +52,12 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 | `job_id` | nom du dossier de sortie (généré par l'application ; sinon horodatage) | |
 | `dispositif.nom` | libellé | `TYRX` |
 | `dispositif.codes_lpp` | codes LPP (7 chiffres) | `3412370` |
-| `dispositif.codes_produit` | codes cherchés dans le texte des CRO | `R220525` |
-| `dispositif.mots_cles` | mots cherchés dans les CRO et les libellés de matériel | `tyrx`, `tyr-x` |
-| `dispositif.regex_code_produit` | format générique des codes produit (extraction de tout le matériel) | `\b[A-Z]\d{6}\b` |
+| `dispositif.codes_produit` | références produit (cherchées dans les CRO, repèrent la ligne du dispositif) | `CMRM6133INT`, `CMRM6122INT` |
+| `dispositif.mots_cles` | mots cherchés dans les CRO et dans les lignes de matériel | `tyrx`, `tyr-x`, `enveloppe antibacterienne` |
+| `dispositif.lots_suivis` | lots d'intérêt : cherchés dans les CRO, signalés par `LOT_SUIVI` | `R220525` |
+| `dispositif.marqueurs_ligne` | regex sur le libellé (minuscules sans accents) qui repèrent aussi la ligne du dispositif | `treillis.*antibact`, `envelop.*antibact` |
+| `dispositif.regex_lot` | format attendu du lot (sert à lire un lot sans le mot « lot » et au niveau de confiance) | `R\d{6}` |
+| `dispositif.regex_code_produit` | format générique des références des autres produits (reste du matériel) | `\b[A-Z]{2,6}\d[A-Z0-9]{2,}\b` |
 | `entree.iep` / `entree.fichier_iep` | porte 1 : IEP saisis et/ou fichier xlsx/csv (colonne `IEP` ou 1re colonne) | |
 | `entree.lpp` | porte 2 : séjours ayant consommé un code LPP sur la période | `true` |
 | `entree.cro` | porte 3 : CRO mentionnant un code produit ou un mot-clé | `true` |
@@ -80,8 +83,13 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 4. **RSS** : celui qui couvre la date de pose (GHM, DP, DR), sinon le RSS unique du séjour. **UF** du mouvement à la date de pose.
 5. **CRO de la pose** : le CRO mentionnant le dispositif le plus proche, sinon le CRO du séjour le plus proche.
    Indication = rubrique *Indication / Motif*, catégorisée par `motifs`.
-6. **Matériel** : toutes les lignes « code produit | libellé | lot » des CRO (lot sur la même ligne ou l'une des
-   deux suivantes). `CIBLE = TRUE` pour le dispositif suivi.
+6. **Dispositif et lot** : une ligne du CRO est celle du dispositif si elle contient une référence, un mot-clé
+   ou un marqueur de libellé. Lot : après le mot « lot », sinon un identifiant au format `regex_lot` sur la ligne,
+   sinon « lot » sur l'une des 2 lignes suivantes. `CONFIANCE_LOT` : **Fiable** (format attendu, même ligne,
+   un seul lot), **A verifier** (format inattendu, ligne suivante ou plusieurs lots), **Absent**, ou sans CRO.
+   Formats réels rencontrés : `1 | 81414 | #TREILLIS LARGE ANTIBACT ABSORB TYRX CMRM6133INT* | CMRM6133INT Lot : R220525`,
+   `10/01/2024 | 11:01 | TYRX 7.4CM X 8.5CM - lot R220525`, `05/01/2024 | 09:08 | ENVELOPPE ANTIBACTERIENNE - R220525`.
+   Le reste du matériel (autres produits) est extrait avec `regex_code_produit` (`CIBLE = FALSE`).
 7. **Âge** à la date de pose (date de naissance EDS).
 
 ## Sorties (dossier `technique.dossier_sortie/job_id/`, par défaut `../03_LIVRABLES/moteur/` hors dépôt)
@@ -117,7 +125,7 @@ Rscript moteur/tests/test_moteur.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 27 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 29 vérifications.
 
 ## Points à vérifier au premier lancement réel
 

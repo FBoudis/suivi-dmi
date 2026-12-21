@@ -2,9 +2,12 @@
   "dispositif": {
     "nom": "TYRX",
     "codes_lpp": ["3412370"],
-    "codes_produit": ["R220525"],
-    "mots_cles": ["tyrx", "tyr-x"],
-    "regex_code_produit": "\\b[A-Z]\\d{6}\\b"
+    "codes_produit": ["CMRM6133INT", "CMRM6122INT"],
+    "mots_cles": ["tyrx", "tyr-x", "enveloppe antibacterienne"],
+    "lots_suivis": ["R220525"],
+    "marqueurs_ligne": ["treillis.*antibact", "envelop.*antibact"],
+    "regex_lot": "R\\d{6}",
+    "regex_code_produit": "\\b[A-Z]{2,6}\\d[A-Z0-9]{2,}\\b"
   },
   "entree": {
     "iep": [],
