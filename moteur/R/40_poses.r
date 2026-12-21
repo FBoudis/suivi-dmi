@@ -47,7 +47,6 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
       QTE_LPP         = sum(QTE_LPP, na.rm = TRUE),
       PRIX_ACHAT_LPP  = sum(PRIX_ACHAT, na.rm = TRUE),
       PRIX_VENTE_LPP  = sum(PRIX_VENTE, na.rm = TRUE),
-      UF_LPP          = first(UF_LPP),
       DOUBLON_LPP     = any(N_LIGNES_IDENTIQUES > 1),
       .groups = "drop"
     ) |>
@@ -190,14 +189,14 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   interv_sel <- interventions |>
     left_join(stats_interv, by = c("IEP", "NO_INTERVENTION_CCAM")) |>
     mutate(across(c(NB_ACTES_INTERV, NB_CLASSANTS_INTERV), \(x) coalesce(x, 0L))) |>
-    arrange(desc(NB_CLASSANTS_INTERV), desc(NB_ACTES_INTERV), DEBUT_INTERVENTION) |>
+    arrange(desc(NB_CLASSANTS_INTERV), desc(NB_ACTES_INTERV), ENTREE_EN_SALLE) |>
+    # Début / fin d'intervention, sortie de salle, salle, ASA : vides dans CORA (comptage du 21/12/2026,
+    # < 1 % de remplissage), non repris dans les poses ; ils restent dans la table interventions.
     select(IEP, DATE_INTERVENTION_J, ID_INTERVENTION, NO_INTERVENTION_CCAM, DATE_INTERVENTION,
-           ENTREE_EN_SALLE, DEBUT_INTERVENTION, FIN_INTERVENTION, SORTIE_EN_SALLE, SALLE,
-           TYPE_INTERVENTION, CLASSE_CONTAM, SCORE_ASA, UF_BLOC = UF_EXECUTANTE)
+           ENTREE_EN_SALLE, TYPE_INTERVENTION, CLASSE_CONTAM, UF_BLOC = UF_EXECUTANTE)
 
   poses <- rapprocher_dates(poses, interv_sel, "DATE_POSE", "DATE_INTERVENTION_J", tol, "ECART_POSE_INTERVENTION") |>
-    select(-DATE_INTERVENTION_J) |>
-    mutate(DUREE_INTERVENTION_MIN = as.numeric(difftime(FIN_INTERVENTION, DEBUT_INTERVENTION, units = "mins")))
+    select(-DATE_INTERVENTION_J)
 
   # -------------------------------------------------------------------
   # 6. Actes : par n° d'intervention, sinon actes du séjour le même jour

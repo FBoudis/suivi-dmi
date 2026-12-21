@@ -7,10 +7,10 @@ agrégés ont été remontés ; aucune donnée patient.
 
 | Besoin | Source retenue | Remarques |
 |---|---|---|
-| Codes LPP consommés | `CORA_REC.TB_LPP` | Recueil des DMI en sus : `CODE_LPP`, `ID_SEJOUR`, `DATE_CONSOMMATION`, `QTE_LPP`, prix. **Code article, lot, `NO_INTERVENTION_CCAM`, indication et statut vides à 100 %.** |
+| Codes LPP consommés | `CORA_REC.TB_LPP` (`ID_UNITE` jamais renseigné : pas d'UF de consommation) | Recueil des DMI en sus : `CODE_LPP`, `ID_SEJOUR`, `DATE_CONSOMMATION`, `QTE_LPP`, prix. **Code article, lot, `NO_INTERVENTION_CCAM`, indication et statut vides à 100 %.** |
 | Libellé LPP | `CORA_CCAM.LPP` | `LIB_LPP`, `REF_COMMERCIALE`, flags T2A |
 | Lot du dispositif | **CRO uniquement** | Extraction texte : code produit, libellé, lot |
-| Bloc | `CORA_REC.TB_INTERVENTION` | 70 000 à 80 000 interventions / an ; ~90 % avec `NO_INTERVENTION_CCAM` ; heures, salle, ASA, classe de contamination |
+| Bloc | `CORA_REC.TB_INTERVENTION` | 70 000 à 80 000 interventions / an ; ~90 % avec `NO_INTERVENTION_CCAM` ; date et entrée en salle, classe de contamination. **Comptage du 21/12 (depuis 2024, 237 686 interventions)** : début 7, fin 9, sortie de salle 1 334, salle 0, ASA 692 : inutilisables |
 | Actes | `CORA_REC.TB_ACTE` | `CODE_ACTE`, `DATE_ACTE`, `NO_INTERVENTION_CCAM` ; 88 % des interventions depuis 2024 ont des actes liés |
 | Acte classant | `CORA_CCAM.CCAM_NV` | `CODE`, `CLASSANT`, `LIBELLE_COURT`, `LIBELLE_LONG`. **Correction du 21/12** : `CORA_REC.CDAM` est l ancien Catalogue des actes médicaux (codes `N032`...), pas la CCAM, d où l échec de la jointure |
 | DP / DR / GHM | CORA (`tb_synth_rss`) | Le thésaurus PMSI de l'EDS a `DP_RSS` / `DR_RSS` vides |
