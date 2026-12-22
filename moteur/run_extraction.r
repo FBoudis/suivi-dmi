@@ -191,8 +191,13 @@ run_extraction <- function(chemin_config) {
     rubriques     = cro$rubriques,
     liens_cro     = res$liens_cro,
     controles     = ctl,
-    inclusion     = inclusion
+    inclusion     = inclusion,
+    bloc_interventions = if (!is.null(bloc)) bloc$interventions else NULL,
+    bloc_articles      = if (!is.null(bloc)) bloc$articles |>
+                           left_join(bloc$interventions |> select(FSI_ID, IEP, FSI_DATEDEBUT, FSI_ACTE), by = "FSI_ID") |>
+                           relocate(IEP, FSI_ID, FSI_DATEDEBUT, FSI_ACTE) else NULL
   )
+  tables <- Filter(Negate(is.null), tables)
   meta <- exporter(tables, dossier_job, cfg, ecrire_parquet)
 
   set_status("Termine", statut = "termine", progression = 100,

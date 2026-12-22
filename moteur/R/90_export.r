@@ -32,12 +32,14 @@ exporter <- function(tables, dossier_job, cfg, ecrire_parquet) {
     Poses      = sans_html(tables$poses),
     Controles  = tables$controles,
     Completude = tables$completude,
-    Materiel   = tables$materiel,
+    Articles_bloc = tables$bloc_articles,
+    Materiel_CRO  = tables$materiel,
     Actes_pose = tables$actes_pose,
     Documents  = sans_html(tables$documents),
     Sejours    = tables$sejours,
     LPP        = tables$lpp
   )
+  feuilles <- Filter(Negate(is.null), feuilles)
   feuilles <- lapply(feuilles, \(df) tronquer_excel(preparer_export(df)))
   nom_xlsx <- paste0(cfg$dispositif$nom, " - extraction ", format(Sys.Date(), "%Y%m%d"), ".xlsx")
   writexl::write_xlsx(feuilles, file.path(dossier_job, nom_xlsx))
