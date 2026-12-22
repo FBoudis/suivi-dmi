@@ -62,7 +62,7 @@ Rscript moteur/tests/test_moteur.r          # 54 vérifications, sans base
 
 Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test écrit des `.rds`.
 
-## État au 21/12/2026 et suite
+## État au 22/12/2026 et suite
 
 - [x] Exploration des sources (LPP, bloc, actes, CDAM, CRO)
 - [x] Moteur R + test de bout en bout sur données fictives
@@ -82,9 +82,32 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
       l'intervention où le dispositif est tracé (`GART_LOTS` + `GARTICLE`), LPP rattaché, référence / lot / DM associé /
       sondes depuis les articles ; connexion `getOracleConnectionCustom` avec identifiants en variables d'environnement
 - [x] Table `grille` (RESOMEDIT) : indication programmée vérifiée par les articles, conformités 1 et 2 (`60_grille.r`)
-- [ ] Suite immédiate : DAS + liste de diagnostics (LED, plaie, facteurs de risque) + Elixhauser -> conformité 3
-- [ ] Plus tard : module **risque infectieux** (Elixhauser à partir des DAS, indicateurs configurables) ; reprise /
-      infection après la pose (T82.7, poses suivantes) ; motif clinique depuis d'autres documents (courriers)
-- [ ] Application Streamlit (`app/`) **après** des résultats propres : formulaire + préréglages, lancement / suivi,
-      rapport population, détail IEP / pose, CRO
+- [x] Concordance des sources par pose (lot et taille bloc / CRO, posé / facturé) ; export `bloc_articles` (onglet Articles_bloc)
+- [x] Run réel du 22/12 (2023-2026) : facturé = posé 830 ; lot bloc / CRO concordant 686, discordant 9 ; DM associé
+      non reconnu pour 385 poses (règles sur libellés insuffisantes) ; préréglage TYRX ramené à **2026**
+
+### Stratégie (décidée avec Fabio le 22/12)
+- **Classer avec les référentiels, pas avec le texte** : famille d'article du catalogue HMBloc (`GARTICLE.ART_FAMILLE`,
+  `ART_SOUSFAMILLE`, `ART_TYPEDM`), puis nomenclature LPP officielle du boîtier facturé ; libellé en dernier recours.
+  Exploration du catalogue en attente (familles des articles 2026, colonnes LPP des tables `GART*`).
+- **Affirmer seulement ce qui est sûr, tout montrer** : grille préremplie + pour chaque pose articles, LPP, intervention
+  programmée, actes CCAM, CRO annoté ; sources divergentes présentées côte à côte.
+- **Relecture des documents du séjour** pour les questions sans source structurée (justification hors LPPR, LED, plaie,
+  facteurs de risque, carte d'implant) : d'abord recherche de termes configurables avec extraits (±25 mots, type et date
+  du document) ; plus tard éventuellement LLM local (proposition seulement, données restant au CHU).
+
+### Prochaines étapes
+- [ ] **Application Streamlit (`app/`)**, demandée par Fabio le 22/12, à construire sur les sorties actuelles du moteur :
+      1. accueil / lancement : choix du préréglage (`moteur/config/*.json`), période, lancement
+         `Rscript moteur/run_extraction.r --config <job.json>` en sous-processus, suivi de `status.json` / `log.txt` ;
+      2. liste des runs (`../03_LIVRABLES/moteur/<job_id>/`, `meta.json`) et chargement des `.parquet` ;
+      3. **grille** (`grille.parquet`) : tableau filtrable, comptages par conformité, export ;
+      4. **détail d'une pose** : réponses de la grille avec leur source, articles HMBloc (`bloc_articles`), LPP,
+         intervention programmée, actes (`actes_pose`), CRO annoté (`documents.HTML_ANNOTE` via `st.components.v1.html`) ;
+      5. **qualité** : contrôles (`controles.parquet`), complétude, concordances.
+      Lecture parquet avec pandas/pyarrow ; aucune donnée patient dans le dépôt ; chemin des sorties configurable.
+- [ ] Classification des articles par famille du catalogue (après exploration)
+- [ ] DAS + liste de diagnostics (LED, plaie, facteurs de risque) + Elixhauser -> conformité 3
+- [ ] Relecture ciblée des documents du séjour (extraits)
+- [ ] Plus tard : reprise / infection après la pose (T82.7, `FIC_ISO` dans HMBloc), motif clinique depuis les courriers
 - [ ] Déploiement serveur (chemins, accès Oracle, authentification : l'application affiche des CRO nominatifs)

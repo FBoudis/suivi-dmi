@@ -100,6 +100,14 @@ quantité LPP facturée : Facture = pose / Facture > pose / Facture < pose / Pos
 trace au bloc). Les écarts alimentent les contrôles « Lot bloc / CRO discordant », « Taille d'enveloppe bloc / CRO
 discordante », « Facturation LPP differente de la pose ».
 
+## Relecture des documents du séjour (à venir)
+
+Pour les questions sans source structurée : justification hors LPPR (12), LED (13), plaie contaminée (14), facteur de
+risque (16), carte d'implant (19). Étape 1 : recherche de termes configurables dans tous les documents du séjour
+(courrier de sortie, consultation de rythmologie, observations, CRO), avec l'extrait autour du terme, le type et la date
+du document ; l'auditeur valide. Étape 2 éventuelle : LLM local qui propose une réponse citée, sans jamais remplacer la
+validation.
+
 ## Points encore ouverts
 
 1. Liste de codes CIM-10 des diagnostics de la grille, à valider.
