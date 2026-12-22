@@ -432,6 +432,29 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     select(-.B, -.C)
 
   # -------------------------------------------------------------------
+  # 8 bis. Concordance des sources : bloc (posé) / CRO (documenté) / LPP (facturé)
+  # -------------------------------------------------------------------
+  lots <- function(x) lapply(str_split(toupper(coalesce(x, "")), ",\\s*"), \(v) sort(unique(v[nzchar(v)])))
+  lb <- lots(poses$LOT_BLOC); lc <- lots(poses$LOT_CRO)
+  taille <- function(x) case_when(str_detect(coalesce(x, ""), "6133|grande") ~ "grande",
+                                  str_detect(coalesce(x, ""), "6122|moyenne") ~ "moyenne", TRUE ~ NA_character_)
+  tb <- taille(poses$REFERENCE_BLOC); tc <- taille(poses$CODE_PRODUIT_CRO)
+  nb_bloc <- suppressWarnings(as.numeric(poses$NB_DISPOSITIF_BLOC)); qte <- suppressWarnings(as.numeric(poses$QTE_LPP))
+  poses <- poses |> mutate(
+    CONCORDANCE_LOT_BLOC_CRO = mapply(\(b, c) if (!length(b) && !length(c)) NA_character_ else
+                                          if (!length(c)) "Bloc seul" else if (!length(b)) "CRO seul" else
+                                          if (setequal(b, c)) "Concordant" else
+                                          if (length(intersect(b, c))) "Partiel" else "Discordant", lb, lc),
+    CONCORDANCE_REF_BLOC_CRO = case_when(is.na(tb) & is.na(tc) ~ NA_character_, is.na(tc) ~ "Bloc seul",
+                                         is.na(tb) ~ "CRO seul", tb == tc ~ "Concordant", TRUE ~ "Discordant"),
+    CONCORDANCE_POSE_FACTURE = case_when(is.na(nb_bloc) & is.na(qte) ~ NA_character_,
+                                         is.na(nb_bloc) ~ "Facture, non trace au bloc",
+                                         is.na(qte) ~ "Pose au bloc, non facture",
+                                         qte == nb_bloc ~ "Facture = pose",
+                                         qte > nb_bloc ~ "Facture > pose",
+                                         TRUE ~ "Facture < pose"))
+
+  # -------------------------------------------------------------------
   # 9. Statut et sources
   # -------------------------------------------------------------------
   poses <- poses |>
@@ -452,6 +475,7 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
              GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, LIBELLE_ACTE_PRINCIPAL, MOTIF_CATEGORIE,
              LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT, TYPE_INTERVENTION_POSE, SOURCE_TYPE_INTERVENTION,
              ACTE_BLOC, REFERENCE_BLOC, NB_DISPOSITIF_BLOC, LOT_BLOC, DM_ASSOCIE_BLOC, NB_SONDES_BLOC,
+             CONCORDANCE_LOT_BLOC_CRO, CONCORDANCE_REF_BLOC_CRO, CONCORDANCE_POSE_FACTURE,
              TYPE_DISPOSITIF_BLOC, TYPE_INTERVENTION_CRO, ACTE_CRO,
              AUTRES_DMI_LPP, AUTRES_DMI_CRO, ANTIBIOTIQUES_CRO, TEMPS_SCOPIE) |>
     arrange(IEP, DATE_POSE)

@@ -92,6 +92,14 @@ Conformité globale : « Non » si une conformité calculée est non conforme, s
 Règle de l'indication : changement de boîtier -> remplacement ; reprise / révision -> révision ; upgrade -> upgrade ;
 primo-implantation d'un défibrillateur triple chambre -> primo CRT-D ; autre primo-implantation -> hors LPPR.
 
+## Concordance des sources (contrôle qualité)
+
+Par pose : `CONCORDANCE_LOT_BLOC_CRO` (Concordant / Partiel / Discordant / Bloc seul / CRO seul),
+`CONCORDANCE_REF_BLOC_CRO` (taille de l'enveloppe), `CONCORDANCE_POSE_FACTURE` (enveloppes posées au bloc et
+quantité LPP facturée : Facture = pose / Facture > pose / Facture < pose / Pose au bloc, non facture / Facture, non
+trace au bloc). Les écarts alimentent les contrôles « Lot bloc / CRO discordant », « Taille d'enveloppe bloc / CRO
+discordante », « Facturation LPP differente de la pose ».
+
 ## Points encore ouverts
 
 1. Liste de codes CIM-10 des diagnostics de la grille, à valider.

@@ -61,6 +61,10 @@ verif(gr("900002")$`Indication de pose dans la situation à haut risque d'infect
         gr("900002")$`Conformité 2` == "NON CONFORME", "grille 900002 : primo-implantation stimulateur = hors LPPR")
 verif(gr("900002")$`Une seule enveloppe par opération a été facturée ?` == "Oui", "grille 900002 : une seule enveloppe facturee (doublon LPP ecarte)")
 verif(all(c("Date de pose", "Age (ans)", "Conformité 1", "Conformité globale du dossier") %in% names(res$grille)), "grille : colonnes de la grille RESOMEDIT")
+verif(pose("900001")$CONCORDANCE_LOT_BLOC_CRO == "Concordant" && pose("900001")$CONCORDANCE_REF_BLOC_CRO == "Concordant",
+      "900001 : lot et taille concordants entre bloc et CRO")
+verif(pose("900002")$CONCORDANCE_POSE_FACTURE == "Facture = pose", "900002 : une enveloppe posee, une facturee")
+verif(pose("900003")$CONCORDANCE_POSE_FACTURE == "Facture, non trace au bloc", "900003 : facture sans tracabilite bloc")
 verif(pose("900001")$LOT_SUIVI && !pose("900003")$LOT_SUIVI, "lot suivi R220525 signale")
 verif(pose("900001")$ACTE_CLASSANT_PRINCIPAL == "DEKA002", "900001 : acte classant via n d'intervention")
 verif(grepl("Changement de boitier", pose("900001")$MOTIF_CATEGORIE), "900001 : motif categorise")
