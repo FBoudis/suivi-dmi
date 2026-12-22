@@ -50,6 +50,17 @@ verif(pose("900001")$TRACE_BLOC == "Trace au bloc" && pose("900001")$REFERENCE_B
 verif(pose("900002")$NB_SONDES_BLOC == 2 && !pose("900002")$TOUS_ARTICLES_AVEC_LOT_BLOC %in% FALSE,
       "900002 : sondes comptees, lot ou numero de serie pour chaque article")
 verif(pose("900003")$TRACE_BLOC == "Non trace au bloc", "900003 : pose non tracee au bloc")
+gr <- function(iep) res$grille[res$grille$IEP == iep, ][1, ]
+verif(gr("900001")$`Indication de pose dans la situation à haut risque d'infection` == "Procédure_de_remplacement" &&
+        is.na(gr("900001")$`Indication : à vérifier`) && gr("900001")$`Conformité 2` == "CONFORME",
+      "grille 900001 : remplacement confirme par les articles (boitier seul), conforme")
+verif(gr("900001")$`Préciser le DM concerné par la procédure de remplacement, révision ou upgrade le cas échéant` ==
+        "Procédure de remplacement d'un défibrillateur TC", "grille 900001 : DM concerne")
+verif(gr("900002")$`Indication de pose dans la situation à haut risque d'infection` ==
+        "Autre :  indication hors LPP dans le cadre d'une implantation d'un stimulateur ou d'un défibrillateur" &&
+        gr("900002")$`Conformité 2` == "NON CONFORME", "grille 900002 : primo-implantation stimulateur = hors LPPR")
+verif(gr("900002")$`Une seule enveloppe par opération a été facturée ?` == "Oui", "grille 900002 : une seule enveloppe facturee (doublon LPP ecarte)")
+verif(all(c("Date de pose", "Age (ans)", "Conformité 1", "Conformité globale du dossier") %in% names(res$grille)), "grille : colonnes de la grille RESOMEDIT")
 verif(pose("900001")$LOT_SUIVI && !pose("900003")$LOT_SUIVI, "lot suivi R220525 signale")
 verif(pose("900001")$ACTE_CLASSANT_PRINCIPAL == "DEKA002", "900001 : acte classant via n d'intervention")
 verif(grepl("Changement de boitier", pose("900001")$MOTIF_CATEGORIE), "900001 : motif categorise")

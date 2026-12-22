@@ -173,7 +173,11 @@ run_extraction <- function(chemin_config) {
                                          sep = " = ", collapse = ", "))
 
   etape("Export", 95)
+  grille <- construire_grille(res$poses, cfg)
+  log_msg("Grille RESOMEDIT : ", nrow(grille), " poses preremplies")
+
   tables <- list(
+    grille        = grille,
     completude    = compl,
     poses         = res$poses,
     actes_pose    = res$actes_pose,

@@ -82,6 +82,16 @@ Niveaux : **P** = prérempli (source structurée), **R** = proposé avec preuve 
    ou sélectionnable dans l'application ; plus un score d'Elixhauser par grandes catégories (correspondance publiée).
 4. Connexion HMBloc : `getOracleConnectionCustom("eds", user, mdp)`, identifiants lus dans `.Renviron`.
 
+## État de la table `grille` (22/12/2026, `moteur/R/60_grille.r`)
+
+Remplies : date, âge (classes de la grille), ciblage PMSI, GHM, référence (bloc puis CRO), DM associé, nombre
+d'enveloppes, une seule facturée et conformité 1, intervention programmée, indication (programmée, vérifiée par les
+articles : sinon « Indication : à vérifier » avec la raison), DM concerné, conformité 2, septicité, traçabilité dans le
+DPI, traçabilité pour tous les DMI. Vides en attendant les DAS : LED, plaie contaminée, facteur de risque, conformité 3.
+Conformité globale : « Non » si une conformité calculée est non conforme, sinon « A completer ».
+Règle de l'indication : changement de boîtier -> remplacement ; reprise / révision -> révision ; upgrade -> upgrade ;
+primo-implantation d'un défibrillateur triple chambre -> primo CRT-D ; autre primo-implantation -> hors LPPR.
+
 ## Points encore ouverts
 
 1. Liste de codes CIM-10 des diagnostics de la grille, à valider.

@@ -28,6 +28,7 @@ exporter <- function(tables, dossier_job, cfg, ecrire_parquet) {
   # Classeur de relecture (sans HTML)
   sans_html <- function(df) df |> select(-any_of(c("HTML_ANNOTE", "TEXTE_LIGNES")))
   feuilles <- list(
+    Grille     = tables$grille,
     Poses      = sans_html(tables$poses),
     Controles  = tables$controles,
     Completude = tables$completude,

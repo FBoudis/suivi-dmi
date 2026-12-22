@@ -110,6 +110,7 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 
 | Fichier | Grain | Contenu principal |
 |---|---|---|
+| `grille.parquet` | pose | **grille RESOMEDIT préremplie** : colonnes et libellés de la grille, sources, raison des « à vérifier » (onglet « Grille » du classeur) ; méthode `docs/grille_audit.md` |
 | `poses.parquet` | pose | statut, `TRACE_BLOC`, sources (BLOC, LPP, CRO), traçabilité HMBloc (`REFERENCE_BLOC`, `NB_DISPOSITIF_BLOC`, `LOT_BLOC`, `DM_ASSOCIE_BLOC`, `BOITIERS_BLOC`, `NB_SONDES_BLOC`, `TOUS_ARTICLES_AVEC_LOT_BLOC`), type d'intervention retenu (`TYPE_INTERVENTION_POSE`, `SOURCE_TYPE_INTERVENTION` : bloc puis CRO), bloc (`ACTE_BLOC`, `TYPE_DISPOSITIF_BLOC`, `SEPTICITE_BLOC`, `IMC_BLOC`, `DUREE_BLOC_MIN`), lot et `CONFIANCE_LOT`, `LOT_SUIVI`, type d intervention (CRO), autres DMI facturés (`AUTRES_DMI_LPP`, libellé LPP) et tracés au CRO (`AUTRES_DMI_CRO`), antibiotiques, temps de scopie, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
 | `actes_pose.parquet` | pose x acte | code, libellé, classant, lien (intervention / même jour) |
 | `sejours.parquet` | IEP | portes d'entrée, dates, parcours UF, nb poses, nb CRO, autres DMI en sus |
@@ -139,7 +140,7 @@ Rscript moteur/tests/test_moteur.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 46 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 51 vérifications.
 
 ## Points à vérifier au premier lancement réel
 
