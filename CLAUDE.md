@@ -6,7 +6,7 @@ Outil de suivi d'un dispositif médical implantable au CHU de Lille (DIM), déma
 antibactérienne **TYRX** (demande DIMA 3849) : facturable en sus jusqu'en 2026, plus en 2027.
 **TYRX est un cas test** : le but est un outil générique de **contrôle qualité à partir des documents de
 l'entrepôt** (tout dispositif, tout motif). Rien de spécifique à TYRX dans le code : tout passe par la configuration.
-Objectif : un **moteur R générique** (ce dépôt, `moteur/`) appelé par une **application Streamlit** (à construire, `app/`).
+Objectif : un **moteur R générique** (ce dépôt, `moteur/`) appelé par une **application web locale** (`app/`, FastAPI + page HTML/JS, voir `app/README.md`).
 
 L'application doit permettre :
 1. un **formulaire** qui écrit la configuration JSON (dispositif, portes d'entrée, période, règles, motifs) et des préréglages ;
@@ -14,7 +14,7 @@ L'application doit permettre :
 3. un **rapport population** : poses dans le temps, âge/sexe, GHM et racines, DP/DR, actes et acte classant,
    motifs d'intervention, UF/services, concordance des sources (LPP / CRO / liste), complétude du lot, contrôles ;
 4. un **détail par IEP et par pose** : séjour (parcours UF, RSS, GHM, DP/DR), frise des poses, indicateurs,
-   et **ouverture du CRO** (`documents.HTML_ANNOTE`, à afficher avec `st.components.v1.html`).
+   et **ouverture du CRO** (`documents.HTML_ANNOTE`, dans un cadre isolé).
 
 ## Emplacement
 
@@ -57,8 +57,9 @@ d'origine (copie dans `reference/`).
 ## Tester
 
 ```
-Rscript moteur/tests/test_moteur.r          # TYRX, 56 vérifications, sans base
+Rscript moteur/tests/test_moteur.r          # TYRX, 58 vérifications, sans base
 Rscript moteur/tests/test_generique.r       # autre dispositif, 27 vérifications
+python app/tests/test_app.py                # application + moteur sur données fictives, 31 vérifications
 ```
 
 Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test écrit des `.rds`.
@@ -98,15 +99,10 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
   du document) ; plus tard éventuellement LLM local (proposition seulement, données restant au CHU).
 
 ### Prochaines étapes
-- [ ] **Application Streamlit (`app/`)**, demandée par Fabio le 22/12, à construire sur les sorties actuelles du moteur :
-      1. accueil / lancement : choix du préréglage (`moteur/config/*.json`), période, lancement
-         `Rscript moteur/run_extraction.r --config <job.json>` en sous-processus, suivi de `status.json` / `log.txt` ;
-      2. liste des runs (`../03_LIVRABLES/moteur/<job_id>/`, `meta.json`) et chargement des `.parquet` ;
-      3. **grille** (`grille.parquet`) : tableau filtrable, comptages par conformité, export ;
-      4. **détail d'une pose** : réponses de la grille avec leur source, articles HMBloc (`bloc_articles`), LPP,
-         intervention programmée, actes (`actes_pose`), CRO annoté (`documents.HTML_ANNOTE` via `st.components.v1.html`) ;
-      5. **qualité** : contrôles (`controles.parquet`), complétude, concordances.
-      Lecture parquet avec pandas/pyarrow ; aucune donnée patient dans le dépôt ; chemin des sorties configurable.
+- [x] 22/12 : **application `app/`** (page web servie par Python, choix validé par Fabio à la place de Streamlit) : audits,
+      paramétrage, lancement et suivi du moteur, reprise d'un lancement existant, tableau des poses, dossier (éléments,
+      explorateur, lecture, surlignage comme preuve), synthèse, recherche libre, téléchargements. Travail de l'équipe dans
+      `<sorties>/_audits.sqlite`. Mode fictif : `SUIVI_DMI_FICTIF=1`. Non essayée sur le poste CHU ni sur données réelles
 - [x] 22/12 : **maquette cliquable** `docs/maquette/index.html` (données fictives, à ouvrir dans un navigateur). Demande de
       Fabio : application **générique**, qui ne montre que ce que les bases fournissent (**pas de grille RESOMEDIT ni de
       conformités pour le moment**). Une ligne = une pose. Trois niveaux : catalogue commun (colonnes de `poses.parquet`),
@@ -114,7 +110,7 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
       Écrans : paramétrage ; **tableau complet** des poses, un clic ouvre le dossier (éléments à gauche, **explorateur de
       documents** et lecture à droite, surlignage gardé comme preuve) ; synthèse (remplissage, accord des sources, alertes).
       Corrections, colonnes et preuves stockées à part des sorties du moteur, jamais écrasées.
-- [ ] À décider : Streamlit ou page web servie par Python (surlignage et volets difficiles en Streamlit) ; connexion (compte CHU)
+- [ ] Connexion par compte CHU et HTTPS avant toute ouverture sur le réseau (aujourd'hui : poste local, simple choix de nom)
 - [x] 22/12 : **moteur générique** : `bloc.articles_associes` (remplace `regex_sonde` / `dm_associe`), référence du CRO classée
       avec `bloc.references`, `grille` facultative, autres documents du séjour (`documents.mode`), `moteur/catalogue.json`
       (éléments proposés par l'interface), préréglage `prothese_hanche.json` à compléter (codes LPP, références)

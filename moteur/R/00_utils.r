@@ -404,7 +404,18 @@ requete <- function(con, sql, param = NULL, valeurs = NULL, chunk = NULL) {
 # Conversion de dates Oracle (POSIXct / Date / texte) en Date
 en_date <- function(x) {
   if (inherits(x, "Date")) return(x)
-  if (inherits(x, "POSIXt")) return(as.Date(x, tz = ""))
+  if (inherits(x, "POSIXt")) {
+    # Jour lu à l'heure de la machine. Si la valeur est minuit dans son propre fuseau mais pas à l'heure de la machine
+    # (serveur en UTC, dates de Paris), c'est le jour de son fuseau qui est le bon.
+    out <- as.Date(x, tz = "")
+    fuseau <- attr(x, "tzone")[1]
+    if (length(fuseau) && !is.na(fuseau) && nzchar(fuseau)) {
+      minuit <- function(tz) format(x, "%H%M%S", tz = tz) %in% "000000"
+      k <- minuit(fuseau) & !minuit("")
+      out[k] <- as.Date(x, tz = fuseau)[k]
+    }
+    return(out)
+  }
   x <- as.character(x)
   out <- suppressWarnings(as.Date(x, tryFormats = c("%Y-%m-%d", "%d/%m/%Y"), optional = TRUE))
   out

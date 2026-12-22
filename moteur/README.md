@@ -127,7 +127,7 @@ Les colonnes à proposer dans l'interface sont décrites dans `catalogue.json` (
 | `rss.parquet` | RSS | GHM, DP, DR, dates |
 | `lpp.parquet` | ligne LPP | tous les DMI en sus des séjours |
 | `interventions.parquet`, `actes.parquet` | | données brutes CORA de la population |
-| `documents.parquet` | CRO | métadonnées, texte reconstruit, rubriques clés, **`HTML_ANNOTE`** (affichage du CRO avec dispositif, codes produit et lot surlignés) |
+| `documents.parquet` | CRO | métadonnées, texte reconstruit pour la lecture (accents gardés), rubriques clés, **`HTML_ANNOTE`** (affichage du CRO avec dispositif, codes produit et lot surlignés) |
 | `autres_documents.parquet` | document | `documents.mode = complet` : autres documents du séjour, `CATEGORIE_DOC`, texte et `HTML_ANNOTE`, sans interprétation |
 | `types_documents.parquet` | type de document | nombre de documents et de séjours, aucune donnée patient (aussi dans `log.txt`) |
 | `materiel.parquet` | ligne de matériel | code produit, libellé, lot, ligne source |
@@ -153,7 +153,7 @@ Rscript moteur/tests/test_generique.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 56 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 58 vérifications.
 Le second test lance le même moteur sur une prothèse de hanche fictive (27 vérifications) et contrôle
 qu'aucun terme propre à TYRX ne reste dans le code.
 

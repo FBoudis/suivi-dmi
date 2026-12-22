@@ -57,10 +57,10 @@ decode_entities <- function(x) {
 }
 
 # Sans accents, casse conservée, espaces et tirets unifiés
-norm_txt <- function(x) {
+# (accents = TRUE : texte destiné à l'affichage, accents gardés)
+norm_txt <- function(x, accents = FALSE) {
+  if (!accents) x <- x |> stri_replace_all_fixed("°", "o") |> stri_trans_general("Latin-ASCII")
   x |>
-    stri_replace_all_fixed("°", "o") |>
-    stri_trans_general("Latin-ASCII") |>
     str_replace_all("[\\u00a0\\u2000-\\u200B\\u202F\\u205F\\u3000\\t]", " ") |>
     str_replace_all("[\\u2010-\\u2015\\u2212]", "-") |>
     str_replace_all("[\\u2018\\u2019\\u02bc]", "'") |>
@@ -121,7 +121,7 @@ extract_positioned_blocks <- function(html) {
 }
 
 # Blocs -> lignes : regroupement par hauteur (tolérance en px), cellules gauche -> droite
-blocks_to_lines <- function(b, tol = 4) {
+blocks_to_lines <- function(b, tol = 4, accents = FALSE) {
   b <- b[order(b$page, b$top, b$left), ]
   id <- integer(nrow(b)); cur <- 1L; anc <- b$top[1]; pg <- b$page[1]
   for (i in seq_len(nrow(b))) {
@@ -129,7 +129,7 @@ blocks_to_lines <- function(b, tol = 4) {
     id[i] <- cur
   }
   vapply(split(seq_len(nrow(b)), id), function(ix) {
-    cells <- fix_caps(norm_txt(decode_entities(b$text[ix][order(b$left[ix])])))
+    cells <- fix_caps(norm_txt(decode_entities(b$text[ix][order(b$left[ix])]), accents))
     paste(recolle_cellules(cells), collapse = " | ")
   }, character(1), USE.NAMES = FALSE)
 }
@@ -145,9 +145,9 @@ html_to_lines <- function(html) {
     unlist()
 }
 
-nettoie_lignes <- function(l) {
+nettoie_lignes <- function(l, accents = FALSE) {
   l |>
-    norm_txt() |>
+    norm_txt(accents) |>
     fix_caps() |>
     str_replace_all("\\s*\\|\\s*:", " :") |>
     str_replace_all(":\\s*\\|\\s*", ": ") |>
@@ -165,13 +165,13 @@ mode_lecture <- function(html, brut) {
   "vide"
 }
 
-doc_to_lines <- function(html, brut, mode) {
+doc_to_lines <- function(html, brut, mode, accents = FALSE) {
   l <- switch(mode,
-    "positionne" = blocks_to_lines(extract_positioned_blocks(html)),
+    "positionne" = blocks_to_lines(extract_positioned_blocks(html), accents = accents),
     "html"       = html_to_lines(html),
     "texte brut" = str_split(brut, "\\r?\\n")[[1]],
     character(0))
-  l <- nettoie_lignes(l)
+  l <- nettoie_lignes(l, accents)
   l[nzchar(l)]
 }
 
@@ -472,7 +472,7 @@ analyser_autres_documents <- function(docs, cfg) {
     h <- docs$TEXTE_AFFICHAGE[[i]]; b <- docs$TEXTE[[i]]
     r <- tryCatch({
       mode <- mode_lecture(h, b)
-      list(mode, paste(doc_to_lines(h, b, mode), collapse = "\n"), annoter_html(h, b, termes), NA_character_)
+      list(mode, paste(doc_to_lines(h, b, mode, accents = TRUE), collapse = "\n"), annoter_html(h, b, termes), NA_character_)
     }, error = function(e) list(NA_character_, NA_character_, NA_character_, conditionMessage(e)))
     progres(i)
     r
@@ -525,7 +525,7 @@ analyser_document <- function(html, brut, cfg) {
   list(
     MODE_LECTURE          = mode,
     NB_LIGNES             = length(lignes),
-    TEXTE_LIGNES          = paste(lignes, collapse = "\n"),
+    TEXTE_LIGNES          = paste(doc_to_lines(html, brut, mode, accents = TRUE), collapse = "\n"),   # pour la lecture
     DATE_INTERVENTION_CRO = date_intervention_cro(rub, lignes),
     MENTION_DISPOSITIF    = length(trouves) > 0 || nrow(cible) > 0,
     TERMES_TROUVES        = paste(trouves, collapse = ", "),

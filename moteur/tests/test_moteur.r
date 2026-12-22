@@ -123,6 +123,9 @@ verif(identical(ind, "Changement de boitier pour usure (ERI)."), "indication dan
 verif(lt$LIGNE_TRACABILITE[6] && !lt$LIGNE_TRACABILITE[7], "tracabilite sans lot vs simple mention dans le recit")
 
 verif(sum(res$types_documents$NB_DOCUMENTS) == 4 && is.null(res$autres_documents), "documents : comptage par type, sans lecture du texte")
+verif(pose("900001")$DATE_POSE == as.Date("2024-03-12") && pose("900002")$DATE_POSE == as.Date("2024-05-20"),
+      "dates du bloc : jour de Paris, quel que soit le fuseau de la machine")
+verif(grepl("Matériel implanté", res$documents$TEXTE_LIGNES[res$documents$ID_ENTREPOT == "1001"]), "texte affiche : accents gardes")
 cata <- jsonlite::fromJSON(file.path(dossier_tests, "..", "catalogue.json"))
 verif(all(cata$colonne %in% names(p)), "catalogue : chaque element existe dans les poses")
 
