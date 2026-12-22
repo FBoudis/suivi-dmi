@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Suivi DMI, maquette</title>
-<meta name="claude:search" content="Maquette cliquable d'un outil d'audit de dossiers de dispositifs implantables, sur données fictives. On paramètre un audit, on relit les documents du séjour à côté d'une grille préremplie, on surligne une phrase pour en faire une preuve, puis on consulte la synthèse et on exporte. Interface d'application à trois volets, papier blanc, bleu pétrole et jaune surligneur.">
+<meta name="claude:search" content="Maquette cliquable d'un outil d'audit de dossiers de dispositifs implantables, sur données fictives. On paramètre un audit, on parcourt un grand tableau de tous les dossiers, on ouvre une ligne pour relire la grille préremplie à côté d'un explorateur de documents, on surligne une phrase pour en faire une preuve, puis on consulte la synthèse et on exporte. Interface d'application, papier blanc, bleu pétrole et jaune surligneur.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
 <style>
 :root{color-scheme:light dark;
@@ -43,23 +43,30 @@ main{flex:1;min-height:0;overflow:auto}
 .pop{position:fixed;z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 34px #0003;padding:6px;width:290px;max-height:min(290px,60vh);overflow:auto}
 .pop button.it{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border-radius:6px;line-height:1.3}.pop .it:hover,.pop .it:focus-visible{background:var(--soft)}
 .pop p{padding:6px 10px}
-/* dossiers */
-.desk{display:grid;grid-template-columns:236px minmax(0,1fr) 404px;height:100%;gap:1px;background:var(--line)}
-.desk.min{grid-template-columns:0 minmax(0,1fr) 404px}.desk.min .list{visibility:hidden}
-.list,.grid{background:var(--paper);display:flex;flex-direction:column;min-height:0}
-.lh{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}.lh input,.lh select{min-height:36px;font-size:14px}
-.rows{overflow:auto;flex:1}
-.row{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:10px 14px;width:100%;border-bottom:1px solid var(--line);line-height:1.35}
-.row:hover{background:var(--soft)}.row[aria-current]{background:var(--pets)}
-.row b{font-weight:600}.row .sm{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* tableau */
+.tv{height:100%;display:flex;flex-direction:column;background:var(--paper)}
+.tb{display:flex;align-items:center;gap:12px;padding:12px 18px;flex-wrap:wrap;border-bottom:1px solid var(--line)}.tb input{width:260px;min-height:38px;font-size:15px}.tb select{width:auto;min-height:38px;font-size:15px}
+.tw{flex:1;overflow:auto}.gt{border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.35}
+.gt th,.gt td{min-width:128px;max-width:190px;padding:9px 12px;border-bottom:1px solid var(--line)}.gt th:nth-child(2),.gt td:nth-child(2),.gt th:nth-child(3),.gt td:nth-child(3){min-width:104px}
+.gt thead{position:sticky;top:0;z-index:3;background:var(--paper)}.gt thead td,.gt thead th{background:var(--soft)}.gt th{vertical-align:bottom;padding-top:2px;color:var(--ink);font-weight:600}.gt th button{display:flex;align-items:end;gap:3px}.gt th svg{width:15px;height:15px}
+.gt .g td{border:0;padding-block:8px 5px;color:var(--mut);max-width:none;min-width:0}.gt .g span{position:sticky;left:112px}.gt .fst{border-left:1px solid var(--line)}
+.gt .c0{position:sticky;left:0;min-width:100px;background:var(--paper);z-index:2;border-right:1px solid var(--line)}.gt thead .c0{background:var(--soft)}.gt .c0 button{font-weight:600}
+.gt tbody tr{cursor:pointer}.gt tbody tr:hover td{background:var(--soft)}.gt tbody tr.vu .c0{box-shadow:inset 3px 0 var(--pet)}.gt tbody td[data-q]:hover{outline:1.5px solid var(--pet);outline-offset:-2px}
+.gt tbody td>span:not(.st){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.gt td.al{position:relative;padding-left:27px}.gt td.al svg{position:absolute;left:8px;top:10px}.gt .pr{color:var(--mut)}.gt .ok{font-weight:600}.gt td.al{color:var(--amb);background:var(--ambs)}.gt td.al svg,.lal svg{width:15px;height:15px;vertical-align:-3px;margin-right:3px}
+.tl{display:flex;gap:20px;padding:9px 18px;border-top:1px solid var(--line);font-size:13px;flex-wrap:wrap}.lal{color:var(--amb)}
 .st{font-size:13px;font-weight:500;color:var(--mut);white-space:nowrap}.st.clos{color:var(--pet)}.st.disc{color:var(--amb)}
+/* dossier */
+.dbar{height:58px;display:flex;align-items:center;gap:14px;padding:0 18px;background:var(--paper);border-bottom:1px solid var(--line)}.dbar a{text-decoration:none;color:inherit}.dbar h2 span{font-weight:400;color:var(--mut)}.nx{display:flex;gap:4px}.nx .btn{padding:0 9px}
+.desk{display:grid;grid-template-columns:minmax(340px,29%) 290px minmax(0,1fr);height:calc(100% - 58px);gap:1px;background:var(--line)}
+.desk.min{grid-template-columns:minmax(340px,29%) minmax(0,1fr)}.desk.min .exp{display:none}
+.grid,.exp{background:var(--paper);display:flex;flex-direction:column;min-height:0}
+.xh{padding:12px;display:grid;gap:9px;border-bottom:1px solid var(--line)}.xh>input{min-height:36px;font-size:14px}.xh label{display:flex;gap:9px;font-size:13px;line-height:1.35;cursor:pointer}
+.tree{flex:1;overflow:auto;padding:6px}
+.fo,.fi{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;gap:7px;align-items:center;width:100%;padding:6px 8px;border-radius:6px;font-size:14px;line-height:1.3}.fo{font-weight:600;margin-top:4px}.fi{padding-left:20px;color:var(--mut)}
+.fi.neuf{color:var(--ink)}.fo:hover,.fi:hover{background:var(--soft)}.fi[aria-current]{background:var(--pets);color:var(--ink);font-weight:600}.fo svg,.fi svg{width:16px;height:16px;color:var(--mut)}.fi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fo small,.fi small{font-size:13px;color:var(--mut);font-weight:400}.tree .hit{margin:0}
+.hit{background:var(--hi);color:#2b2400;border-radius:9px;padding:0 6px;font-size:12px;font-weight:700;display:inline-block}.hit.al{background:var(--ambs);color:var(--amb)}
+dl{margin:0;padding:0 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}dt{color:var(--mut)}dd{font-weight:600}dd .warnb{display:block;font-weight:400;margin-top:5px}
 .doc{background:var(--bg);display:flex;flex-direction:column;min-height:0}
-.dh{background:var(--paper);padding:12px 18px 0;border-bottom:1px solid var(--line)}
-.dt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dt h2 span{font-weight:400;color:var(--mut)}
-.strip{display:flex;gap:4px;overflow-x:auto;padding:12px 0 0;margin-inline:-4px}
-.tab{flex:none;padding:7px 12px 9px;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:0;line-height:1.3;position:relative}
-.tab:hover{background:var(--soft)}.tab[aria-selected=true]{background:var(--bg);border-color:var(--line)}
-.tab b{font-weight:600;display:block;font-size:14px}.hit{background:var(--hi);color:#2b2400;border-radius:9px;padding:0 6px;font-size:12px;font-weight:700;margin-left:6px;display:inline-block}
 .bar{display:flex;align-items:center;gap:10px;padding:8px 18px;font-size:14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .bar .ic{width:32px;height:32px;display:grid;place-items:center;border-radius:6px;border:1px solid var(--line);background:var(--paper)}
 .sheet{overflow:auto;flex:1;padding:22px 18px 90px}
@@ -68,7 +75,6 @@ main{flex:1;min-height:0;overflow:auto}
 .page .meta{font:14px/1.5 "Hanken Grotesk",sans-serif;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}.page .meta b{display:block;font-size:21px;color:var(--ink);font-weight:600;letter-spacing:-.01em}
 .page ::selection{background:#ffe25caa}
 mark{color:inherit;background:none}mark.k{border-bottom:2px solid var(--redf);background:light-dark(#d9593f1c,#d9593f3a)}mark.k.cur{background:light-dark(#d9593f50,#d9593f99)}mark.e{background:var(--hi);color:#2b2400;cursor:pointer;padding-block:2px}
-.facts table{font:14px/1.45 "Hanken Grotesk",sans-serif}
 table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:500;color:var(--mut);font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
 .scroll{overflow-x:auto}
 /* grille */
@@ -112,15 +118,14 @@ kbd{font:12px "Hanken Grotesk",sans-serif;border:1px solid currentColor;border-r
 .two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
 .cr{margin-top:16px}.cr div.t{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}.stk{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--line);gap:2px}.stk i{font-style:normal;font-size:13px;font-weight:600;padding-left:7px;line-height:22px;overflow:hidden}.stk .ok{background:#5fb0b0;color:#06292b}.stk .ko{background:#e8745b;color:#260a03}
 .li{display:block;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}button.li:hover b{text-decoration:underline}
-.big td{white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;font-size:14px}.big th{white-space:nowrap}.big tr:hover td{background:var(--soft)}.big td.p{color:var(--mut)}
 .ex{padding:11px 0;border-bottom:1px solid var(--line);display:block;width:100%}.ex q{font-family:"Source Serif 4",serif;font-size:16px;quotes:none}
 .tag{font-size:13px;background:var(--ambs);color:var(--amb);border-radius:4px;padding:0 6px;margin-left:6px}
 #toast{position:fixed;bottom:22px;left:50%;translate:-50% 0;background:light-dark(#17211f,#e9eeeb);color:light-dark(#fff,#17211f);padding:10px 16px;border-radius:8px;display:flex;gap:16px;z-index:50;width:max-content;max-width:92vw}#toast button{text-decoration:underline;font-weight:600}
 .fic{font-size:13px;color:#ffffffb8;white-space:nowrap}
-@media(max-width:1180px){.fic{display:none}.desk{grid-template-columns:200px minmax(0,1fr) 350px}.desk.min{grid-template-columns:0 minmax(0,1fr) 350px}}
+@media(max-width:1240px){.fic{display:none}.desk{grid-template-columns:330px 236px minmax(0,1fr)}.desk.min{grid-template-columns:330px minmax(0,1fr)}}
 @media(max-width:1000px){header{flex-wrap:wrap;height:auto;gap:6px 14px;padding-top:9px}nav{order:9;width:100%;height:42px;margin-inline:-10px}.who .n{display:none}
-#pane{display:flex}.desk,.desk.min{display:block;height:calc(100% - 57px)}.desk>*{height:100%;visibility:visible!important}.desk:not([data-p=list]) .list,.desk:not([data-p=doc]) .doc,.desk:not([data-p=grid]) .grid{display:none}#fold{display:none}}
-@media(max-width:760px){.wrap{padding:22px 16px 60px}.set,.f,.two,.gq,.find .wrap{grid-template-columns:minmax(0,1fr);gap:20px}.gq{gap:0}.gl{max-height:260px;border-right:0;border-bottom:2px solid var(--line)}.side{position:static;display:flex;overflow-x:auto}.side button{flex:none}.audit{grid-template-columns:1fr auto;gap:12px}.panel{padding:18px 16px}nav a{padding:0 9px;font-size:14px}.aud{max-width:170px}.tab,.btn,.row{min-height:44px}}
+#pane{display:flex}.desk,.desk.min{display:block;height:calc(100% - 115px)}.desk>*{height:100%}.desk.min .exp{display:flex}.desk:not([data-p=ex]) .exp,.desk:not([data-p=doc]) .doc,.desk:not([data-p=el]) .grid{display:none!important}#fold{display:none!important}.tb .seg{overflow-x:auto;max-width:100%}}
+@media(max-width:760px){.wrap{padding:22px 16px 60px}.set,.f,.two,.gq,.find .wrap{grid-template-columns:minmax(0,1fr);gap:20px}.gq{gap:0}.gl{max-height:260px;border-right:0;border-bottom:2px solid var(--line)}.side{position:static;display:flex;overflow-x:auto}.side button{flex:none}.audit{grid-template-columns:1fr auto;gap:12px}.panel{padding:18px 16px}nav a{padding:0 9px;font-size:14px}.aud{max-width:170px}.btn,.fi,.fo{min-height:44px}.dbar h2 span,.dbar>.btn[data-a=disc]{display:none}.tb input{width:100%}.dbar{gap:8px;padding:0 12px}.tl{display:none}}
 @media(prefers-reduced-motion:no-preference){.prog i{transition:width .25s}}
 </style>
 </head>
@@ -138,7 +143,7 @@ kbd{font:12px "Hanken Grotesk",sans-serif;border:1px solid currentColor;border-r
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ic={ok:'M4 9.5l3.2 3.2L14 6',x:'M5 5l8 8M13 5l-8 8',up:'M5 11l4-4 4 4',dn:'M5 7l4 4 4-4',side:'M3 4h12v10H3zM7 4v10',warn:'M9 5v5M9 13v.1'};
+const ic={ok:'M4 9.5l3.2 3.2L14 6',x:'M5 5l8 8M13 5l-8 8',up:'M5 11l4-4 4 4',dn:'M5 7l4 4 4-4',side:'M3 4h12v10H3zM7 4v10',rt:'M7 5l4 4-4 4',back:'M8 4L3 9l5 5M3.5 9H15',file:'M5 2.5h5l3.5 3.5v9.500H5zM10 2.500V6h3.500',warn:'M9 5v5M9 13v.1'};
 const I=n=>`<svg class="i" viewBox="0 0 18 18" aria-hidden="true"><path d="${ic[n]}"/></svg>`;
 const fd=d=>d.split('-').reverse().join('/');
 const plus=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
@@ -215,13 +220,27 @@ if(plaie)docs.splice(4,0,{id:'bac',t:'Bactériologie',c:'Biologie',d:plus(date,1
 Prélèvement profond de loge.
 ## Résultat
 Présence de Staphylococcus epidermidis. Culture positive, compatible avec une infection du site opératoire.`});
-docs.forEach(d=>d.x=d.x.normalize('NFC'));
-const prop={ref:[gd?'Grande, CMRM6133INT':'Moyenne, CMRM6122INT'],dm:[dm],nb:['1'],fact:[fact==1?'Oui':'Non',fact==2?'2 enveloppes facturées pour 1 posée':''],ind:[al?(n==3?'Remplacement':'Révision'):IND[ind],al||''],just:[''],led:[n%4==2?'Absent':'Non mentionné'],plaie:[plaie?'Présente':'Absente',plaie?'Le bloc indique une intervention propre, la bactériologie est positive':''],risq:[risk?'Avec facteur de risque':'Non renseigné'],trac:['Oui'],tous:[n==5?'Non, il en manque au moins un':'Oui, pour tous',n==5?'Sonde sans numéro de lot':''],carte:['']};
-return{id:String(900000+n),n,age,sx,date,dm,ref,lot,fact,act,prog,ind,docs,prop,ghm:dm[0]=='D'?'05C19':'05C14',sonde,just,carte,al}});
+const CAT={cs:'Consultations',an:'Consultations',cro:'Bloc opératoire',obs:'Observations médicales',let:'Courriers',bac:'Biologie'};docs.forEach(d=>d.c=CAT[d.id]);
+const add=(id,t,c,j,a,x)=>docs.push({id,t,c,d:plus(date,j),a,x,g:1});
+add('chk','Check-list de sécurité','Bloc opératoire',0,'Équipe de bloc','Identité et site opératoire vérifiés.\nAntibioprophylaxie administrée avant incision : oui.\nCompte des compresses exact.');
+add('sspi','Feuille de surveillance postinterventionnelle','Bloc opératoire',0,'IADE','Réveil calme. Constantes stables. Douleur évaluée à 2 sur 10. Retour en chambre autorisé.');
+add('ent','Observation d\'entrée','Observations médicales',-1,'Interne de cardiologie',`## Motif d'hospitalisation\n${prog}.\n## Antécédents\nHypertension artérielle.${risk?' '+risk[0].toUpperCase()+risk.slice(1)+'.':''}\n## Examen\nApyrexie. ${plaie?'Loge inflammatoire.':'Loge propre.'}`);
+[-1,0,1,2].forEach(j=>{add('ecg'+j,'Électrocardiogramme','Examens',j,'Cardiologie',j>0?'Rythme électro-entraîné. Capture et détection satisfaisantes.':'Tracé réalisé à l\'admission ou avant l\'intervention. Pas de modification aiguë.')});
+[0,1].forEach(j=>add('rx'+j,'Radiographie du thorax','Examens',j,'Radiologie','Boîtier en place en regard de la région pectorale. Pas de pneumothorax. Pas d\'épanchement.'));
+[-1,1,2].forEach(j=>{add('nfs'+j,'Hémogramme','Biologie',j,'Laboratoire',`Hémoglobine 13,${n%9} g/dL. Leucocytes ${plaie?'12,4':'6,8'} G/L. Plaquettes 231 G/L.`);add('crp'+j,'CRP et ionogramme','Biologie',j,'Laboratoire',`CRP ${plaie?64+j*8:4} mg/L. Potassium 4,2 mmol/L. Créatinine ${risk.includes('rénale')?168:78} µmol/L.`)});
+[-1,0,1,2].forEach(j=>add('pr'+j,'Prescriptions du jour','Prescriptions',j,'Interne de cardiologie',`Paracétamol si douleur.\n${risk.includes('anticoagul')?'Anticoagulant : reprise selon protocole.\n':''}${risk.includes('diabète')?'Surveillance de la glycémie, diabète connu.\n':''}Surveillance des constantes.`));
+[-1,0,1,2].forEach(j=>['Matin','Après-midi','Nuit'].forEach((m,i)=>{if(j==2&&i>0)return;add(`tr${j}${i}`,`Transmission, ${m.toLowerCase()}`,'Transmissions infirmières',j,'Équipe soignante',j<1&&!(j==0&&i)?'Patient installé, consignes expliquées. Préparation cutanée faite.':`Constantes stables. ${plaie?'Pansement souillé, médecin prévenu.':'Pansement propre et sec.'}${carte==1&&j==2?' Carte d\'implant vérifiée avant le départ.':''}`)}));
+if(n==12)docs.find(d=>d.id=='cro').x=docs.find(d=>d.id=='cro').x.replace(lot,'R900021');
+docs.sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:0);docs.forEach(d=>d.x=d.x.normalize('NFC'));
+const prop={ref:[gd?'Grande, CMRM6133INT':'Moyenne, CMRM6122INT'],dm:[dm],nb:['1'],fact:[fact==1?'Oui':'Non',fact==2?'2 enveloppes facturées pour 1 posée':''],ind:[al?(n==3?'Remplacement':'Révision'):IND[ind],al||''],just:[''],led:[n%4==2?'Absent':'Non mentionné'],plaie:[plaie?'Présente':'Absente',plaie?'Le bloc indique une intervention propre, la bactériologie est positive':''],risq:[risk?'Avec facteur de risque':'Non renseigné'],trac:['Oui',n==12?'Le lot du compte rendu diffère de celui du bloc':''],tous:[n==5?'Non, il en manque au moins un':'Oui, pour tous',n==5?'Sonde sans numéro de lot':''],carte:['']};
+const F=[['HMBloc','Intervention programmée',prog,al],['HMBloc','Article posé','TYRX '+ref],['HMBloc','Quantité posée','1'],['HMBloc','Lot tracé',lot],['HMBloc','Boîtier',ind==1&&!al?'Aucun':dm],['HMBloc','Sonde',sonde?(n==5?'1, sans lot':'1'):'Aucune',n==5?'Sonde sans numéro de lot':''],['HMBloc','Septicité','Propre',plaie?'La bactériologie est positive':''],
+['Compte rendu','Acte décrit',act],['Compte rendu','Lot lu',n==12?'R900021':lot,n==12?'Différent du lot tracé au bloc':''],['Compte rendu','Antibioprophylaxie','Céfazoline'],
+['CORA','Racine de GHM',dm[0]=='D'?'05C19':'05C14'],['CORA','Enveloppes facturées',String(fact),fact==2?'1 seule enveloppe posée':''],['EDS','Patient',`${P?'F':'H'}, ${age} ans`],['EDS','Documents du séjour',String(docs.length)]].map(([s,l,v,a])=>({s,l,v,a:a||''}));
+return{F,id:String(900000+n),n,age,sx,date,dm,ref,lot,fact,act,prog,ind,docs,prop,ghm:dm[0]=='D'?'05C19':'05C14',sonde,just,carte,al}});
 const AUD0=[{id:'a1',n:'Enveloppes antibactériennes 2026',d:'TYRX',p:'01/01/2026 au 31/12/2026',t:['CR','NB','TL']},{id:'a2',n:'Enveloppes antibactériennes 2025',d:'TYRX',p:'01/01/2025 au 31/12/2025',t:['CR','NB'],x:[120,120]},{id:'a3',n:'Carte d\'implant, essai rythmologie',d:'Stimulateurs',p:'01/09/2026 au 31/10/2026',t:['CR','TL'],x:[9,40]}];
 
 /* ---------- état ---------- */
-const KEY='suivi-dmi-maquette-1';
+const KEY='suivi-dmi-maquette-2';
 function neuf(){
   const A={};D.forEach(d=>{A[d.id]={q:{},com:'',disc:false,clos:null};for(const q of BASE_Q){const p=d.prop[q.id];A[d.id].q[q.id]={v:p[0],al:p[1]||'',ok:null,ev:[]}}});
   const juste={0:'NB',1:'NB',3:'CR',6:'TL',7:'NB',8:'CR'};
@@ -234,11 +253,11 @@ function neuf(){
   lien(8,'just','cs',D[8].just);lien(0,'risq','cs','Diabète de type 2 sous insuline');
   const c=A[D[2].id].q;for(const k of['ref','dm','nb','fact'])c[k].ok='CR';
   A[D[5].id].disc=true;A[D[5].id].com='À revoir ensemble : infection déjà présente avant la pose ?';
-  return{A,Q:BASE_Q.map(q=>({...q,k:[...q.k],o:q.o&&[...q.o]})),aud:AUD0.map(a=>({...a})),u:'CR',a:'a1',cfg:{mots:['tyrx','tyr-x'],lpp:['3412370'],refs:['CMRM6133INT','CMRM6122INT']}}}
+  return{vu:{},A,Q:BASE_Q.map(q=>({...q,k:[...q.k],o:q.o&&[...q.o]})),aud:AUD0.map(a=>({...a})),u:'CR',a:'a1',cfg:{mots:['tyrx','tyr-x'],lpp:['3412370'],refs:['CMRM6133INT','CMRM6122INT']}}}
 let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
 if(!S?.A||!S.cfg)S=neuf();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-const V={d:D[2].id,q:'ind',doc:'cs',hit:0,f:'tous',s:'',p:'doc',min:false,set:'perim',eq:'ind',syn:'res',term:'immunodép',run:0,open:false};
+const V={d:D[2].id,q:'ind',doc:'cs',hit:0,f:'tous',s:'',p:'el',min:false,cols:'grille',tri:['id',1],el:'grille',xs:'',xm:'type',xh:false,xo:{},set:'perim',eq:'ind',syn:'res',term:'immunodép',run:0,open:false};
 const cur=()=>D.find(d=>d.id==V.d),ans=(d=V.d)=>S.A[d],Q=id=>S.Q.find(q=>q.id==id),usr=id=>USERS.find(u=>u.id==id);
 const av=id=>{const u=usr(id);return `<span class="av" style="background:${u.c}" title="${h(u.n)}">${u.id}</span>`};
 const ent=(d,q)=>S.A[d].q[q]??=({v:'',al:'',ok:null,ev:[]});
@@ -289,33 +308,42 @@ grille:()=>{const q=Q(V.eq)||S.Q[0],n=D.filter(d=>d.docs.some(x=>hits(x.x,q.k).l
 <div><label class="l" for="qo">Réponses possibles</label><textarea id="qo" rows="${q.o?Math.min(7,q.o.length+1):3}" placeholder="Une réponse par ligne. Laisser vide pour une réponse libre.">${h((q.o||[]).join('\n'))}</textarea><p class="hint">Une par ligne. Vide : réponse en texte libre.</p></div>
 <div><span class="l">Mots-clés à repérer dans les documents</span>${chips('q-'+q.id,q.k)}<p class="hint"><b class="num">${n} dossiers sur ${D.length}</b> contiennent au moins un de ces mots. Le début d'un mot suffit : « infect » trouve aussi infection.</p></div>
 <div><span class="l">Préremplissage</span><p>${h(q.src)}</p></div>${q.s=='La pose'?'':`<div><span class="l">Règle de conformité</span><p>${h(CRL[q.s])}</p><p class="hint">Les règles se modifient dans le fichier de configuration.</p></div>`}</div></div>`},
-lance:()=>{const E=['Recherche des poses','Séjours, actes et facturation','Traçabilité du bloc','Lecture des documents','Préremplissage de la grille'],N=['14 poses','14 séjours','14 interventions','71 documents','12 questions'];return `<div class="panel"><h2>${V.run>=5?'Extraction terminée':V.run?'Extraction en cours':'Prêt à lancer'}</h2><p class="mut" style="margin-top:6px;max-width:65ch">Une relance met à jour les propositions. Les réponses déjà validées ne sont jamais écrasées ; si une source change, le dossier est signalé.</p>
+lance:()=>{const E=['Recherche des poses','Séjours, actes et facturation','Traçabilité du bloc','Lecture des documents','Préremplissage de la grille'],N=['14 poses','14 séjours','14 interventions',D.reduce((s,d)=>s+d.docs.length,0)+' documents','12 questions'];return `<div class="panel"><h2>${V.run>=5?'Extraction terminée':V.run?'Extraction en cours':'Prêt à lancer'}</h2><p class="mut" style="margin-top:6px;max-width:65ch">Une relance met à jour les propositions. Les réponses déjà validées ne sont jamais écrasées ; si une source change, le dossier est signalé.</p>
 <div class="steps">${E.map((e,i)=>`<div class="step"><span class="dot ${i<V.run?'done':i==V.run&&V.run?'prop':''}">${i<V.run?I('ok'):''}</span><span>${e}</span><span class="mut num">${i<V.run?N[i]:''}</span></div>`).join('')}</div>
 ${V.run>=5?'<a class="btn pri" style="text-decoration:none" href="#dossiers">Commencer la relecture</a>':`<button class="btn pri" data-a="run" ${V.run?'disabled':''}>Lancer l'extraction</button>`}</div>`}};
 return `<div class="wrap"><div class="top"><h1>Paramétrage</h1></div><div class="set"><div class="side">${T.map(([i,l])=>`<button data-a="set" data-id="${i}" ${V.set==i?'aria-current="true"':''}>${l}</button>`).join('')}</div><div>${parts[V.set]()}</div></div></div>`},
 
-dossiers(){const d=cur(),a=ans(),f=faits(d.id),n=S.Q.length;const L=D.filter(x=>(V.f=='tous'||stat(x.id)[0]==V.f)&&(x.id.includes(V.s)||norm(x.dm).includes(norm(V.s))));
-const surs=S.Q.filter(q=>{const e=ent(d.id,q.id);return !e.ok&&!e.al&&e.v&&!/^Non (mention|renseign)/.test(e.v)});
-return `<div id="pane"><div class="seg" style="flex:1">${[['list','Dossiers'],['doc','Documents'],['grid','Grille']].map(([i,l])=>`<button data-a="pane" data-id="${i}" aria-pressed="${V.p==i}">${l}</button>`).join('')}</div></div>
-<div class="desk ${V.min?'min':''}" data-p="${V.p}">
-<section class="list" aria-label="Dossiers"><div class="lh"><input id="ls" placeholder="IEP ou dispositif" value="${h(V.s)}" aria-label="Chercher un dossier"><select id="lf" aria-label="Filtrer par statut">${[['tous','Tous les dossiers'],['faire','À faire'],['cours','En cours'],['disc','À discuter'],['clos','Terminés']].map(([i,l])=>`<option value="${i}" ${V.f==i?'selected':''}>${l} (${i=='tous'?D.length:D.filter(x=>stat(x.id)[0]==i).length})</option>`).join('')}</select></div>
-<div class="rows" data-keep="rows">${L.map(x=>{const[c,l]=stat(x.id);return `<button class="row" data-a="dos" data-id="${x.id}" ${x.id==d.id?'aria-current="true"':''}><b class="num">${x.id}</b><span class="st ${c}">${c=='cours'?`${faits(x.id)} sur ${n}`:l}</span><span class="sm mut">${fd(x.date)}, ${h(x.dm)}</span></button>`}).join('')||'<p class="mut" style="padding:16px">Aucun dossier ne correspond.</p>'}</div></section>
-<section class="doc" aria-label="Documents">${docView(d)}</section>
-<section class="grid" aria-label="Grille d'audit"><div class="gh"><div style="display:flex;justify-content:space-between;gap:8px"><b>Grille du dossier</b><span class="mut num">${f} réponses validées sur ${n}</span></div><div class="prog"><i style="width:${f/n*100}%"></i></div>${surs.length&&!a.clos?`<button class="lnk" data-a="surs">Valider les ${surs.length} propositions sans alerte</button>`:a.clos?`<span class="mut">Terminé par ${h(usr(a.clos).n)}</span>`:''}</div>
-<div class="qs" data-keep="qs">${SECS.map(s=>{const v=s=='La pose'?undefined:S.Q.filter(q=>q.s==s).every(q=>ent(d.id,q.id).ok)?verdict(d.id,s):null;return `<div class="sec"><h3>${s}</h3>${v===undefined?'':`<span class="vd ${v===null?'':v?'ok':'ko'}">${v===null?'À valider':v?'Conforme':'Non conforme'}</span>`}</div>${S.Q.filter(q=>q.s==s).map(q=>qView(d,q)).join('')}`}).join('')}
-<div style="padding:16px"><label class="l" for="com">Commentaire</label><textarea id="com" rows="2" placeholder="Visible par toute l'équipe">${h(a.com)}</textarea></div></div>
-<div class="gf"><button class="btn ${a.disc?'on':''}" data-a="disc" aria-pressed="${a.disc}">À discuter</button>${a.clos?'<button class="btn pri" data-a="reopen">Rouvrir le dossier</button>':`<button class="btn pri" data-a="clos" ${f<n?'disabled':''}>${f<n?`Encore ${n-f} à valider`:'Terminer, dossier suivant'}</button>`}</div></section></div>`},
+dossiers(){const al=d=>S.Q.filter(q=>{const e=ent(d.id,q.id);return e.al&&!e.ok}).length;
+const L=D.filter(x=>(V.f=='tous'||(V.f=='al'?al(x):stat(x.id)[0]==V.f))&&norm([x.id,x.dm,x.lot,...x.F.map(f=>f.v),...S.Q.map(q=>ent(x.id,q.id).v)].join(' ')).includes(norm(V.s)));
+const gr=V.cols!='src',so=V.cols!='grille',cols=[...(so?D[0].F.map((f,i)=>({g:f.s,l:f.l,k:'f'+i,v:d=>d.F[i].v,c:d=>d.F[i].a?'al':'',t:d=>d.F[i].a})):[]),...(gr?S.Q.map(q=>({g:q.s,l:q.l,k:q.id,q:q.id,v:d=>ent(d.id,q.id).v,c:d=>{const e=ent(d.id,q.id);return e.ok?'ok':e.al?'al':'pr'},t:d=>{const e=ent(d.id,q.id);return e.ok?'Validé par '+usr(e.ok).n:e.al||'Proposition à valider'}})):[])];
+const base={id:d=>d.id,date:d=>d.date,st:d=>stat(d.id)[1]},key=base[V.tri[0]]||cols.find(c=>c.k==V.tri[0])?.v||base.id;L.sort((a,b)=>key(a).localeCompare(key(b),'fr',{numeric:true})*V.tri[1]);
+const gs=[];cols.forEach(c=>{const l=gs.at(-1);l&&l[0]==c.g?l[1]++:gs.push([c.g,1])});let pg='';
+const th=(k,l,c='')=>`<th class="${c}" aria-sort="${V.tri[0]==k?V.tri[1]>0?'ascending':'descending':'none'}"><button data-a="tri" data-id="${k}">${h(l)}${V.tri[0]==k?I(V.tri[1]>0?'up':'dn'):''}</button></th>`;
+return `<div class="tv"><div class="tb"><input id="ls" type="search" placeholder="IEP, lot, dispositif, réponse…" value="${h(V.s)}" aria-label="Chercher dans le tableau"><div class="seg">${[['tous','Tous'],['faire','À faire'],['cours','En cours'],['disc','À discuter'],['clos','Terminés'],['al','Avec alerte']].map(([i,l])=>`<button data-a="fil" data-id="${i}" aria-pressed="${V.f==i}">${l} <span class="num mut">${i=='tous'?D.length:D.filter(x=>i=='al'?al(x):stat(x.id)[0]==i).length}</span></button>`).join('')}</div><span class="sp"></span><label class="sm mut" for="cols">Colonnes</label><select id="cols">${[['grille','Grille d\'audit'],['src','Données récupérées'],['tout','Tout afficher']].map(([i,l])=>`<option value="${i}" ${V.cols==i?'selected':''}>${l}</option>`).join('')}</select><button class="btn" data-a="xgrid">Télécharger</button></div>
+<div class="tw" data-keep="tw"><table class="gt"><thead><tr class="g"><td class="c0"></td><td></td><td></td>${gs.map(([g,n])=>`<td colspan="${n}" class="fst"><span>${h(g)}</span></td>`).join('')}</tr><tr>${th('id','Dossier','c0')}${th('date','Pose')}${th('st','Statut')}${cols.map(c=>{const f=c.g!=pg?'fst':'';pg=c.g;c.f=f;return th(c.k,c.l,f)}).join('')}</tr></thead>
+<tbody>${L.map(d=>{const[c,l]=stat(d.id);return `<tr data-a="dos" data-id="${d.id}" class="${V.d==d.id?'vu':''}"><td class="c0"><button class="num" data-a="dos" data-id="${d.id}">${d.id}</button></td><td class="num">${fd(d.date)}</td><td><span class="st ${c}">${c=='cours'?`${faits(d.id)} sur ${S.Q.length}`:l}</span></td>${cols.map(k=>`<td class="${k.c(d)} ${k.f}" ${k.q?`data-a="dos" data-id="${d.id}" data-q="${k.q}"`:''} title="${h([k.v(d),k.t(d)].filter(Boolean).join('. '))}">${k.c(d)=='al'?I('warn'):''}<span>${h(k.v(d)||'À renseigner')}</span></td>`).join('')}</tr>`}).join('')}</tbody></table>${L.length?'':'<p class="mut" style="padding:28px">Aucun dossier ne correspond.</p>'}</div>
+<div class="tl"><span class="num">${L.length} dossier${L.length>1?'s':''}</span><span><b>Validé</b></span><span class="mut">Proposé, à valider</span><span class="lal">${I('warn')} Sources à vérifier</span><span class="mut">Cliquer sur une ligne ouvre le dossier</span></div></div>`},
 
-synthese(){const T=[['res','Résultats'],['tab','Grille complète'],['rech','Recherche libre']],C=D.filter(d=>ans(d.id).clos),ok=C.filter(d=>global(d.id));
+dossier(){const d=cur(),a=ans(),f=faits(d.id),n=S.Q.length,i=D.indexOf(d);
+const surs=S.Q.filter(q=>{const e=ent(d.id,q.id);return !e.ok&&!e.al&&e.v&&!/^Non (mention|renseign)/.test(e.v)}),da=d.F.filter(x=>x.a).length;
+return `<div class="dbar"><a class="btn" href="#dossiers">${I('back')} Tous les dossiers</a><h2 class="num">${d.id} <span>${d.sx=='F'?'Femme':'Homme'} de ${d.age} ans, pose du ${fd(d.date)}</span></h2><span class="sp"></span><button class="btn ${a.disc?'on':''}" data-a="disc" aria-pressed="${a.disc}">À discuter</button><span class="nx"><button class="btn" data-a="voisin" data-i="-1" ${i?'':'disabled'} aria-label="Dossier précédent">${I('up')}</button><button class="btn" data-a="voisin" data-i="1" ${i<D.length-1?'':'disabled'} aria-label="Dossier suivant">${I('dn')}</button></span></div>
+<div id="pane"><div class="seg" style="flex:1">${[['el','Éléments'],['ex','Documents'],['doc','Lecture']].map(([i,l])=>`<button data-a="pane" data-id="${i}" aria-pressed="${V.p==i}">${l}</button>`).join('')}</div></div>
+<div class="desk ${V.min?'min':''}" data-p="${V.p}">
+<section class="grid" aria-label="Éléments du dossier"><div class="gh"><div class="seg"><button data-a="el" data-id="grille" aria-pressed="${V.el=='grille'}">Grille <span class="num mut">${f} sur ${n}</span></button><button data-a="el" data-id="src" aria-pressed="${V.el=='src'}">Données récupérées${da?` <span class="hit al">${da}</span>`:''}</button></div>${V.el=='grille'?`<div class="prog"><i style="width:${f/n*100}%"></i></div>${surs.length&&!a.clos?`<button class="lnk" data-a="surs">Valider les ${surs.length} propositions sans alerte</button>`:a.clos?`<span class="mut">Terminé par ${h(usr(a.clos).n)}</span>`:''}`:''}</div>
+<div class="qs" data-keep="qs${V.el}">${V.el=='src'?[...new Set(d.F.map(x=>x.s))].map(s=>`<div class="sec"><h3>${s}</h3></div><dl>${d.F.filter(x=>x.s==s).map(x=>`<dt>${h(x.l)}</dt><dd>${h(x.v)}${x.a?`<span class="warnb">${h(x.a)}</span>`:''}</dd>`).join('')}</dl>`).join(''):SECS.map(s=>{const v=s=='La pose'?undefined:S.Q.filter(q=>q.s==s).every(q=>ent(d.id,q.id).ok)?verdict(d.id,s):null;return `<div class="sec"><h3>${s}</h3>${v===undefined?'':`<span class="vd ${v===null?'':v?'ok':'ko'}">${v===null?'À valider':v?'Conforme':'Non conforme'}</span>`}</div>${S.Q.filter(q=>q.s==s).map(q=>qView(d,q)).join('')}`}).join('')+`<div style="padding:16px"><label class="l" for="com">Commentaire</label><textarea id="com" rows="2" placeholder="Visible par toute l'équipe">${h(a.com)}</textarea></div>`}</div>
+<div class="gf">${a.clos?'<button class="btn pri" data-a="reopen">Rouvrir le dossier</button>':`<button class="btn pri" data-a="clos" ${f<n?'disabled':''}>${f<n?`Encore ${n-f} à valider`:'Terminer, dossier suivant'}</button>`}</div></section>
+<section class="exp" aria-label="Explorateur de documents">${explo(d)}</section>
+<section class="doc" aria-label="Document">${txtView(d,d.docs.find(y=>y.id==V.doc)||d.docs[0],Q(V.q))}</section></div>`},
+
+synthese(){const T=[['res','Résultats'],['rech','Recherche libre']],C=D.filter(d=>ans(d.id).clos),ok=C.filter(d=>global(d.id));
 const parts={res(){const nc=C.flatMap(d=>CR.filter(s=>verdict(d.id,s)===false).map(s=>[d,s])),corr=S.Q.map(q=>{const v=D.filter(d=>ent(d.id,q.id).ok&&orig(d.id,q.id)&&!/^Non (ment|rens)/.test(orig(d.id,q.id)));return[q,v.length,v.filter(d=>ent(d.id,q.id).v!=orig(d.id,q.id)).length]}).filter(x=>x[1]);
 return `<div class="two"><div class="panel"><h2>Conformité par critère</h2><p class="sm mut">Sur les ${C.length} dossiers terminés</p>${CR.map(s=>{const y=C.filter(d=>verdict(d.id,s)).length,z=C.length-y;return `<div class="cr"><div class="t"><span>${CRL[s]}</span><b class="num">${C.length?Math.round(y/C.length*100):0} %</b></div><div class="stk">${y?`<i class="ok" style="flex:${y}">${y}</i>`:''}${z?`<i class="ko" style="flex:${z}">${z}</i>`:''}</div></div>`}).join('')}</div>
 <div class="panel"><h2>Non-conformités à lire</h2>${nc.map(([d,s])=>{const k={Facturation:'fact',Indication:'ind','Contre-indications':'plaie','Traçabilité':ent(d.id,'carte').v=='Aucune trace'?'carte':'tous'}[s];return `<button class="li" data-a="go" data-id="${d.id}" data-q="${k}"><b class="num">${d.id}</b> ${h(Q(k).l)}<br><span class="mut">${h(ent(d.id,k).v)}${s=='Indication'&&ent(d.id,'just').v?`. ${h(ent(d.id,'just').v)}`:''}</span></button>`}).join('')||'<p class="mut" style="margin-top:12px">Aucune pour le moment.</p>'}</div>
 <div class="panel" style="grid-column:1/-1"><h2>Fiabilité du préremplissage</h2><p class="mut" style="margin:4px 0 10px">Réponses proposées par le moteur puis relues par l'équipe.</p><div class="scroll"><table><tr><th>Question</th><th>Source</th><th>Relues</th><th>Corrigées</th></tr>${corr.map(([q,a,b])=>`<tr><td>${h(q.l)}</td><td class="mut">${h(q.src)}</td><td class="num">${a}</td><td class="num">${b||'Aucune'}</td></tr>`).join('')}</table></div></div></div>`},
-tab(){return `<div class="panel" style="margin-top:22px"><p class="mut" style="margin-bottom:10px">En gris : proposition pas encore validée. Cliquer sur une ligne ouvre le dossier.</p><div class="scroll"><table class="big"><tr><th>IEP</th><th>Date</th><th>Statut</th>${S.Q.map(q=>`<th>${h(q.l)}</th>`).join('')}</tr>${D.map(d=>`<tr><td><button class="lnk num" data-a="go" data-id="${d.id}">${d.id}</button></td><td class="num">${fd(d.date)}</td><td>${stat(d.id)[1]}</td>${S.Q.map(q=>{const e=ent(d.id,q.id);return `<td class="${e.ok?'':'p'}" title="${h(e.v)}">${h(e.v)}</td>`}).join('')}</tr>`).join('')}</table></div></div>`},
 rech(){return `<div class="panel" style="margin-top:22px"><label class="l" for="term">Chercher dans tous les documents</label><input id="term" value="${h(V.term)}" placeholder="Un mot, un début de mot, une expression"><div id="found">${found()}</div></div>`}};
 return `<div class="find"><div class="wrap"><div><h1>${C.length?`${ok.length} dossier${ok.length>1?'s':''} conforme${ok.length>1?'s':''} sur ${C.length} relus`:'Aucun dossier terminé'}</h1><p>${C.length==D.length?'Tous les dossiers sont terminés.':`Résultat provisoire : ${D.length-C.length} dossiers restent à terminer, dont ${D.filter(d=>stat(d.id)[0]=='disc').length} à discuter en équipe.`}</p></div>
 <div><div class="sq">${D.map(d=>`<button class="${ans(d.id).clos?global(d.id)?'ok':'ko':''}" data-a="go" data-id="${d.id}" title="${d.id}" aria-label="Dossier ${d.id}">${d.id.slice(-2)}</button>`).join('')}</div><div class="key"><span><i style="background:#9ad5d4"></i>Conforme</span><span><i style="background:#e8745b"></i>Non conforme</span><span><i></i>À terminer</span></div></div></div></div>
-<div class="wrap" style="padding-top:22px"><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between"><div class="seg" style="background:light-dark(#d9ddd8,#0a100f)">${T.map(([i,l])=>`<button data-a="syn" data-id="${i}" aria-pressed="${V.syn==i}">${l}</button>`).join('')}</div><div style="display:flex;gap:8px" class="exp"><button class="btn" data-a="xgrid">Télécharger la grille</button><button class="btn" data-a="xsyn">Télécharger la synthèse</button></div></div>${parts[V.syn]()}</div>`}
+<div class="wrap" style="padding-top:22px"><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between"><div class="seg" style="background:light-dark(#d9ddd8,#0a100f)">${T.map(([i,l])=>`<button data-a="syn" data-id="${i}" aria-pressed="${V.syn==i}">${l}</button>`).join('')}</div><div style="display:flex;gap:8px"><button class="btn" data-a="xgrid">Télécharger la grille</button><button class="btn" data-a="xsyn">Télécharger la synthèse</button></div></div>${parts[V.syn]()}</div>`}
 };
 function found(){const t=V.term.trim();if(t.length<2)return '<p class="mut" style="margin-top:14px">Tapez au moins deux lettres.</p>';
   const R=D.flatMap(d=>d.docs.flatMap(x=>hits(x.x,[t]).map(([s,e])=>({d,x,s,e,n:neg(x.x,s)})))),nd=new Set(R.map(r=>r.d.id)).size;
@@ -329,32 +357,32 @@ ${q.o?`<div class="opts">${q.o.map((x,i)=>`<label><input type="radio" name="rep"
 ${e.ev.map((v,i)=>{const x=d.docs.find(y=>y.id==v.doc);return x?`<div class="ev"><button data-a="ev" data-i="${i}">${h(x.x.slice(v.s,v.e))}<small>${h(x.t)}, ${fd(x.d)}</small></button><button data-a="evx" data-i="${i}" aria-label="Retirer cette preuve">${I('x')}</button></div>`:''}).join('')||'<p class="sm mut">Surlignez un passage du document pour l\'ajouter comme preuve.</p>'}
 <div class="foot">${e.ok?`<button class="btn" data-a="unok">Rouvrir la question</button>`:`<button class="btn pri" data-a="ok">Valider <kbd>V</kbd></button>`}</div></div></div>`}
 
-function docView(d){const q=Q(V.q),cnt=x=>hits(x.x,q.k).length,x=d.docs.find(y=>y.id==V.doc);
-return `<div class="dh"><div class="dt"><button id="fold" class="btn" style="padding:0 9px" data-a="fold" aria-label="Afficher ou masquer la liste des dossiers">${I('side')}</button><h2 class="num">Séjour ${d.id} <span>${d.sx=='F'?'Femme':'Homme'} de ${d.age} ans, posé le ${fd(d.date)}</span></h2></div>
-<div class="strip" role="tablist" data-keep="strip"><button class="tab" role="tab" data-a="doc" data-id="data" aria-selected="${V.doc=='data'}"><b>Données</b><span class="sm mut">Bloc, PMSI</span></button>${d.docs.map(y=>{const c=cnt(y);return `<button class="tab" role="tab" data-a="doc" data-id="${y.id}" aria-selected="${V.doc==y.id}"><b>${h(y.t)}${c?`<span class="hit" title="${c} passages pour cette question">${c}</span>`:''}</b><span class="sm mut num">${fd(y.d)}</span></button>`}).join('')}</div></div>
-${x?txtView(d,x,q):`<div class="sheet" data-keep="sheet"><div class="page facts"><div class="meta"><b>Données structurées du séjour</b>Ce que les bases disent, sans interprétation</div>
-<h3>Articles tracés au bloc</h3><div class="scroll"><table><tr><th>Article</th><th>Lot</th><th>Qté</th></tr><tr><td>Treillis antibactérien TYRX ${d.ref}</td><td>${d.lot}</td><td>1</td></tr>${d.ind==1&&!d.al?'':`<tr><td>${h(d.dm)}</td><td>BX${4100+d.n*37}</td><td>1</td></tr>`}${d.sonde?`<tr><td>Sonde de stimulation</td><td>${d.n==5?'Absent':'SD'+(7200+d.n*13)}</td><td>1</td></tr>`:''}</table></div>
-<h3>Facturation LPP</h3><div class="scroll"><table><tr><th>Code</th><th>Libellé</th><th>Qté</th></tr><tr><td>3412370</td><td>Enveloppe antibactérienne</td><td>${d.fact}</td></tr></table></div>
-<h3>Intervention et séjour</h3><div class="scroll"><table><tr><td class="mut">Intervention programmée</td><td>${h(d.prog)}</td></tr><tr><td class="mut">Septicité</td><td>Propre</td></tr><tr><td class="mut">Racine de GHM</td><td>${d.ghm}</td></tr></table></div></div></div>`}`}
+const FOLD=['Bloc opératoire','Consultations','Courriers','Observations médicales','Biologie','Examens','Prescriptions','Transmissions infirmières'];
+function explo(d){const q=Q(V.q),vu=S.vu[d.id]||[],R=d.docs.map(x=>({x,c:hits(x.x,q.k).length})),n=R.filter(r=>r.c).length,
+L=R.filter(r=>(!V.xh||r.c)&&(!V.xs||norm(r.x.t+' '+r.x.a+' '+r.x.x).includes(norm(V.xs)))),
+it=(r,dt)=>`<button class="fi ${vu.includes(r.x.id)?'':'neuf'}" data-a="doc" data-id="${r.x.id}" ${r.x.id==V.doc?'aria-current="true"':''} title="${h(r.x.t)}, ${h(r.x.a)}">${I('file')}<span>${h(r.x.t)}</span>${r.c?`<b class="hit">${r.c}</b>`:'<i></i>'}<small class="num">${dt?h(r.x.c.split(' ')[0]):fd(r.x.d).slice(0,5)}</small></button>`;
+const G=V.xm=='type'?FOLD.map(f=>[f,L.filter(r=>r.x.c==f)]):[...new Set(L.map(r=>r.x.d))].map(k=>[k,L.filter(r=>r.x.d==k)]);
+return `<div class="xh"><input id="xs" type="search" placeholder="Filtrer les ${d.docs.length} documents" value="${h(V.xs)}" aria-label="Filtrer les documents"><div class="seg"><button data-a="xm" data-id="type" aria-pressed="${V.xm=='type'}">Par type</button><button data-a="xm" data-id="date" aria-pressed="${V.xm=='date'}">Par date</button></div><label><input type="checkbox" id="xhit" ${V.xh?'checked':''}><span>Seulement les documents utiles à « ${h(q.l)} » <b class="num">(${n})</b></span></label></div>
+<div class="tree" data-keep="tree">${G.filter(g=>g[1].length).map(([k,rs])=>{const op=V.xs||V.xh||(V.xo[k]??(V.xm=='date'||rs.length<=6))||false,c=rs.reduce((s,r)=>s+r.c,0),ici=rs.some(r=>r.x.id==V.doc);return `<button class="fo" data-a="xo" data-id="${h(k)}" data-op="${op?1:0}" aria-expanded="${!!op}">${I(op?'dn':'rt')}<span>${V.xm=='date'?(fd(k)+(k==d.date?', jour de la pose':'')):h(k)}</span>${!op&&c?`<b class="hit">${c}</b>`:'<i></i>'}<small class="num">${rs.length}</small></button>${op?rs.map(r=>it(r,V.xm=='date')).join(''):ici?rs.filter(r=>r.x.id==V.doc).map(r=>it(r)).join(''):''}`}).join('')||'<p class="mut" style="padding:16px">Aucun document ne correspond.</p>'}</div>`}
 function txtView(d,x,q){const H=hits(x.x,q.k),E=S.Q.flatMap(z=>ent(d.id,z.id).ev.filter(v=>v.doc==x.id).map(v=>({...v,q:z.id})));V.hit=Math.min(V.hit,Math.max(0,H.length-1));
 let o=0;const body=x.x.split('\n').map(l=>{const st=o;o+=l.length+1;const hd=l.startsWith('## '),a=st+(hd?3:0),b=st+l.length,c=[...new Set([a,b,...H.flat(),...E.flatMap(v=>[v.s,v.e])])].filter(n=>n>=a&&n<=b).sort((m,n)=>m-n);
 let s='';for(let i=0;i<c.length-1;i++){const t=h(x.x.slice(c[i],c[i+1])),e=E.find(v=>v.s<=c[i]&&v.e>=c[i+1]),k=H.findIndex(v=>v[0]<=c[i]&&v[1]>=c[i+1]);s+=e?`<mark class="e" data-a="q" data-id="${e.q}" title="Preuve : ${h(Q(e.q).l)}">${t}</mark>`:k>=0?`<mark class="k ${k==V.hit?'cur':''}" data-k="${k}">${t}</mark>`:t}
 return hd?`<h3 data-o="${a}">${s}</h3>`:`<p data-o="${a}">${s||'&nbsp;'}</p>`}).join('');
-return `<div class="bar"><span>${H.length?`Passage <b class="num">${V.hit+1} sur ${H.length}</b> pour « ${h(q.l)} »`:`Aucun mot-clé trouvé ici pour « ${h(q.l)} »`}</span>${H.length?`<button class="ic" data-a="hit" data-i="-1" aria-label="Passage précédent">${I('up')}</button><button class="ic" data-a="hit" data-i="1" aria-label="Passage suivant">${I('dn')}</button>${neg(x.x,H[V.hit][0])?'<span class="tag" style="margin:0">Négation probable</span>':''}`:''}<span class="sp"></span><button class="lnk" data-a="kw">Modifier les mots-clés</button></div>
+const T=d.docs.reduce((s,y)=>s+hits(y.x,q.k).length,0);return `<div class="bar"><button class="ic" id="fold" data-a="fold" aria-label="Afficher ou masquer l'explorateur" title="Afficher ou masquer l'explorateur">${I('side')}</button><span>${H.length?`Passage <b class="num">${V.hit+1} sur ${H.length}</b> <span class="mut">(${T} dans le séjour)</span>`:`<span class="mut">Aucun mot-clé ici (${T} dans le séjour)</span>`}</span>${T?`<button class="ic" data-a="hit" data-i="-1" aria-label="Passage précédent">${I('up')}</button><button class="ic" data-a="hit" data-i="1" aria-label="Passage suivant">${I('dn')}</button>${H.length&&neg(x.x,H[V.hit][0])?'<span class="tag" style="margin:0">Négation probable</span>':''}`:''}<span class="sp"></span><button class="lnk" data-a="kw">Modifier les mots-clés</button></div>
 <div class="sheet" data-keep="sheet"><article class="page" id="page"><div class="meta"><b>${h(x.t)}</b>${fd(x.d)}, ${h(x.a)}</div>${body}</article></div>`}
 
 /* ---------- rendu ---------- */
 const route=()=>views[location.hash.slice(1)]?location.hash.slice(1):'dossiers';
 let last='';
-function draw(vis){const r=route(),same=r==last,k={},m=$('#app').scrollTop,fid=document.activeElement?.id,ss=document.activeElement?.selectionStart;$$('[data-keep]').forEach(e=>k[e.dataset.keep]=[e.scrollTop,e.scrollLeft]);
-$('#nav').innerHTML=[['reglages','Paramétrage'],['dossiers','Dossiers'],['synthese','Synthèse']].map(([i,l])=>`<a href="#${i}" ${i==r?'aria-current="page"':''}>${l}</a>`).join('');
+function draw(vis){const r=route();if(r=='dossier'){const v=S.vu[V.d]??=[];if(!v.includes(V.doc)){v.push(V.doc);save()}}const same=r==last,k={},m=$('#app').scrollTop,fid=document.activeElement?.id,ss=document.activeElement?.selectionStart;$$('[data-keep]').forEach(e=>k[e.dataset.keep]=[e.scrollTop,e.scrollLeft]);
+$('#nav').innerHTML=[['reglages','Paramétrage'],['dossiers','Dossiers'],['synthese','Synthèse']].map(([i,l])=>`<a href="#${i}" ${i==r||i=='dossiers'&&r=='dossier'?'aria-current="page"':''}>${l}</a>`).join('');
 $('#audname').textContent=S.aud.find(a=>a.id==S.a).n;$('#whobtn').innerHTML=`${av(S.u)}<span class="n">${h(usr(S.u).n)}</span>`;
 $('#app').innerHTML=views[r]();if(same){$('#app').scrollTop=m;$$('[data-keep]').forEach(e=>{const p=k[e.dataset.keep];if(p)[e.scrollTop,e.scrollLeft]=p});if(fid){const f=document.getElementById(fid);f?.focus({preventScroll:true});try{if(ss!=null)f.setSelectionRange(ss,ss)}catch{}}}else $('#app').scrollTop=0;last=r;
-if(vis=='doc'){$('.sheet')&&($('.sheet').scrollTop=0);$('.tab[aria-selected=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});$('mark.cur')?.scrollIntoView({block:'center'})}
+if(vis=='doc'){$('.sheet')&&($('.sheet').scrollTop=0);$('.fi[aria-current]')?.scrollIntoView({block:'nearest'});$('mark.cur')?.scrollIntoView({block:'center'})}
 if(vis=='doc'||vis=='q'){const a=$('#active');a?.scrollIntoView({block:'nearest'})}}
-function best(q){const d=cur();const y=d.docs.find(x=>x.id==V.doc&&hits(x.x,Q(q).k).length)||d.docs.map(x=>[x,hits(x.x,Q(q).k).length]).filter(z=>z[1]).sort((a,b)=>b[1]-a[1])[0]?.[0];return y?.id||V.doc}
+function best(q){const d=cur();const y=d.docs.find(x=>x.id==V.doc&&hits(x.x,Q(q).k).length)||d.docs.map(x=>[x,hits(x.x,Q(q).k).length]).filter(z=>z[1]).sort((a,b)=>(a[0].g||0)-(b[0].g||0)||b[1]-a[1])[0]?.[0];return y?.id||V.doc}
 function goQ(id,jump=true){V.q=id;V.hit=0;if(jump&&!ent(V.d,id).ev.length)V.doc=best(id);else if(ent(V.d,id).ev[0])V.doc=ent(V.d,id).ev[0].doc;draw('doc');if(ent(V.d,id).ev.length)$('mark.e[data-id="'+id+'"]')?.scrollIntoView({block:'center'})}
-function goD(id,q){V.d=id;V.p='doc';const f=q||S.Q.find(x=>!ent(id,x.id).ok)?.id||'ind';V.doc='cro';location.hash='dossiers';goQ(f)}
+function goD(id,q){V.d=id;V.p='el';V.el='grille';V.xs='';const f=q||S.Q.find(x=>!ent(id,x.id).ok)?.id||'ind';V.doc='cro';location.hash='dossier';goQ(f)}
 function valider(){const e=ent(V.d,V.q),q=Q(V.q);if(!e.v.trim()&&q.id=='just'&&ent(V.d,'ind').v!=HORS)e.v='Sans objet';if(!e.v.trim()){toast('Choisissez d\'abord une réponse.');return}const u=memo2();e.ok=S.u;save();const i=S.Q.findIndex(x=>x.id==V.q),n=[...S.Q.slice(i+1),...S.Q.slice(0,i)].find(x=>!ent(V.d,x.id).ok);if(n)goQ(n.id);else draw();toast(n?'Réponse validée':'Toutes les réponses sont validées',u)}
 const memo2=()=>{const u=memo(),q=V.q,doc=V.doc;return()=>{u();V.q=q;V.doc=doc}};
 async function dl(name,txt,type){const data='\ufeff'+txt;if(window.claude?.use){const x=await claude.use('downloads');if(!x){toast('Le téléchargement n\'est pas disponible ici.');return}try{await x.save({filename:name,data:new Blob([data],{type})})}catch{toast('Téléchargement annulé.')}return}
@@ -370,8 +398,9 @@ addq(){const id='x'+Date.now();S.Q.push({id,s:'Traçabilité',l:'Nouvelle questi
 chipx(b){chipArr(b.dataset.id).splice(+b.dataset.i,1);save();draw()},
 run(){V.run=1;draw();const t=setInterval(()=>{V.run++;if(route()=='reglages')draw();if(V.run>=5)clearInterval(t)},700)},
 pane(b){V.p=b.dataset.id;draw(V.p=='doc'?'doc':'q')},fold(){V.min=!V.min;draw()},
-dos(b){goD(b.dataset.id)},doc(b){V.doc=b.dataset.id;V.hit=0;draw('doc')},q(b){V.p=='grid'?0:0;goQ(b.dataset.id)},
-hit(b){const n=hits(cur().docs.find(x=>x.id==V.doc).x,Q(V.q).k).length;V.hit=(V.hit+ +b.dataset.i+n)%n;draw();$('mark.cur')?.scrollIntoView({block:'center'})},
+dos(b){goD(b.dataset.id,b.dataset.q)},doc(b){V.doc=b.dataset.id;V.hit=0;V.p='doc';draw('doc')},q(b){V.el='grille';goQ(b.dataset.id)},
+voisin(b){goD(D[D.indexOf(cur())+ +b.dataset.i].id)},fil(b){V.f=b.dataset.id;draw()},tri(b){V.tri=[b.dataset.id,V.tri[0]==b.dataset.id?-V.tri[1]:1];draw()},el(b){V.el=b.dataset.id;draw()},xm(b){V.xm=b.dataset.id;draw()},xo(b){V.xo[b.dataset.id]=b.dataset.op!='1';draw()},
+hit(b){const k=Q(V.q).k,L=cur().docs.flatMap(x=>hits(x.x,k).map((_,i)=>[x.id,i])),s=+b.dataset.i,o=cur().docs.findIndex(x=>x.id==V.doc);let j=L.findIndex(l=>l[0]==V.doc&&l[1]==V.hit);if(j<0){j=L.findIndex(l=>cur().docs.findIndex(x=>x.id==l[0])>o);j=j<0?0:j;if(s<0)j--}else j+=s;[V.doc,V.hit]=L[(j+L.length)%L.length];draw('doc')},
 ok:valider,unok(){ent(V.d,V.q).ok=null;ans().clos=null;save();draw()},
 surs(){const u=memo2();let n=0;for(const q of S.Q){const e=ent(V.d,q.id);if(!e.ok&&!e.al&&e.v&&!/^Non (mention|renseign)/.test(e.v)){e.ok=S.u;n++}}save();const r=S.Q.find(q=>!ent(V.d,q.id).ok);r?goQ(r.id):draw();toast(`${n} réponses validées`,u)},
 disc(){ans().disc=!ans().disc;save();draw()},reopen(){ans().clos=null;save();draw()},
@@ -381,7 +410,7 @@ evx(b){const u=memo2();ent(V.d,V.q).ev.splice(+b.dataset.i,1);save();draw();toas
 kw(b){pop(`<p><b>Mots-clés</b><br><span class="sm mut">${h(Q(V.q).l)}</span></p><div style="padding:4px 10px 10px">${chips('q-'+V.q,Q(V.q).k)}<p class="hint" style="padding:6px 0 0">Le changement s'applique à tous les dossiers.</p></div>`,b.getBoundingClientRect(),b);$('#pop input').focus()},
 kwadd(){const q=Q($('#addto').value),t=V.term.trim();if(!q.k.includes(t))q.k.push(t);save();toast(`« ${t} » ajouté à « ${q.l} »`)},
 syn(b){V.syn=b.dataset.id;draw()},go(b){goD(b.dataset.id,b.dataset.q)},
-goto(b){V.d=b.dataset.id;V.doc=b.dataset.doc;V.p='doc';location.hash='dossiers';const s=+b.dataset.s;requestAnimationFrame(()=>requestAnimationFrame(()=>{draw();const p=$$('#page [data-o]').filter(e=>+e.dataset.o<=s).pop();p?.scrollIntoView({block:'center'})}))},
+goto(b){V.d=b.dataset.id;V.doc=b.dataset.doc;V.p='doc';location.hash='dossier';const s=+b.dataset.s;requestAnimationFrame(()=>requestAnimationFrame(()=>{draw();const p=$$('#page [data-o]').filter(e=>+e.dataset.o<=s).pop();p?.scrollIntoView({block:'center'})}))},
 preuve(b){const u=memo2(),{doc,s,e}=sel,q=b.dataset.id,x=ent(V.d,q),t=cur().docs.find(y=>y.id==doc).x.slice(s,e);x.ev.push({doc,s,e});if(!Q(q).o&&(!x.v||x.v=='Sans objet'))x.v=t.replace(/\n(## )?/g,' ');x.ok=null;ans().clos=null;V.q=q;save();getSelection().removeAllRanges();$('#pop').hidden=true;draw('q');toast(`Preuve ajoutée à « ${Q(q).l} »`,u)},
 selkw(){const t=cur().docs.find(y=>y.id==sel.doc).x.slice(sel.s,sel.e).trim(),q=Q(V.q);if(!q.k.includes(t))q.k.push(t);save();getSelection().removeAllRanges();$('#pop').hidden=true;draw();toast(`« ${t} » ajouté aux mots-clés`)},
 xgrid(){const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};const R=[['IEP','Date de pose','Statut',...S.Q.flatMap(q=>[q.l,'Validé par','Preuve']),'Commentaire'],...D.map(d=>[d.id,fd(d.date),stat(d.id)[1],...S.Q.flatMap(q=>{const e=ent(d.id,q.id);return[e.v,e.ok?usr(e.ok).n:'',e.ev.map(v=>d.docs.find(x=>x.id==v.doc).x.slice(v.s,v.e)).join(' | ')]}),ans(d.id).com])];dl('grille-audit-fictive.csv',R.map(r=>r.map(c).join(';')).join('\r\n'),'text/csv')},
@@ -391,11 +420,11 @@ xsyn(){const C=D.filter(d=>ans(d.id).clos);dl('synthese-audit-fictive.html',`<!D
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(b.matches('mark')&&!getSelection().isCollapsed)return;act[b.dataset.a]?.(b)}else if(!e.target.closest('.pop,#whobtn,#audbtn')&&!$('#pop').hidden&&getSelection().isCollapsed)$('#pop').hidden=true});
 $('#whobtn').onclick=e=>pop(`<p class="sm mut">Changer de session</p>${USERS.map(u=>`<button class="it" data-a="user" data-id="${u.id}">${av(u.id)}<span><b>${h(u.n)}</b><br><span class="sm mut">${h(u.r)}</span></span></button>`).join('')}<button class="it" data-a="reset">Remettre la maquette à zéro</button>`,e.currentTarget.getBoundingClientRect(),e.currentTarget);
 $('#audbtn').onclick=()=>{location.hash='audits'};
-document.addEventListener('change',e=>{const t=e.target;if(t.name=='rep'){const x=ent(V.d,V.q);x.v=t.value;x.ok=null;ans().clos=null;save();draw()}else if(t.id=='lf'){V.f=t.value;draw()}else if(t.id=='qo'){const o=t.value.split('\n').map(s=>s.trim()).filter(Boolean);Q(V.eq).o=o.length?o:null;save()}});
-document.addEventListener('input',e=>{const t=e.target,a=S.aud.find(x=>x.id==S.a);if(t.id=='ls'){V.s=t.value;draw()}else if(t.id=='libre'){const x=ent(V.d,V.q);x.v=t.value;x.ok=null;ans().clos=null;save()}else if(t.id=='com'){ans().com=t.value;save()}else if(t.id=='ql'){Q(V.eq).l=t.value;save();$('.gl [aria-current]').textContent=t.value}else if(t.id=='an'){a.n=t.value;$('#audname').textContent=t.value;save()}else if(t.id=='dn'){a.d=t.value;save()}else if(t.id=='term'){V.term=t.value;$('#found').innerHTML=found()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.name=='rep'){const x=ent(V.d,V.q);x.v=t.value;x.ok=null;ans().clos=null;save();draw()}else if(t.id=='cols'){V.cols=t.value;draw()}else if(t.id=='xhit'){V.xh=t.checked;draw()}else if(t.id=='qo'){const o=t.value.split('\n').map(s=>s.trim()).filter(Boolean);Q(V.eq).o=o.length?o:null;save()}});
+document.addEventListener('input',e=>{const t=e.target,a=S.aud.find(x=>x.id==S.a);if(t.id=='ls'){V.s=t.value;draw()}else if(t.id=='xs'){V.xs=t.value;draw()}else if(t.id=='libre'){const x=ent(V.d,V.q);x.v=t.value;x.ok=null;ans().clos=null;save()}else if(t.id=='com'){ans().com=t.value;save()}else if(t.id=='ql'){Q(V.eq).l=t.value;save();$('.gl [aria-current]').textContent=t.value}else if(t.id=='an'){a.n=t.value;$('#audname').textContent=t.value;save()}else if(t.id=='dn'){a.d=t.value;save()}else if(t.id=='term'){V.term=t.value;$('#found').innerHTML=found()}});
 document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset?.chip&&(e.key=='Enter'||e.key==',')){e.preventDefault();const v=t.value.trim(),id=t.dataset.chip;if(v&&!chipArr(id).includes(v)){chipArr(id).push(v);save()}const inpop=t.closest('#pop');t.value='';draw();if(inpop){const b=$('[data-a=kw]');if(b)act.kw(b)}else document.getElementById('chip-'+id)?.focus();return}
 if(e.key=='Escape'&&!$('#pop').hidden){close();return}
-if(route()!='dossiers'||e.ctrlKey||e.metaKey||e.altKey||/^(TEXTAREA|SELECT)$/.test(t.tagName)||t.matches?.('input:not([type=radio])'))return;
+if(route()!='dossier'||e.ctrlKey||e.metaKey||e.altKey||/^(TEXTAREA|SELECT)$/.test(t.tagName)||t.matches?.('input:not([type=radio])'))return;
 if(e.key.toLowerCase()=='v'&&!ent(V.d,V.q).ok){e.preventDefault();valider()}});
 let sel=null;
 const pos=(n,o)=>{const p=(n.nodeType==1?n:n.parentElement).closest('[data-o]');if(!p)return null;const r=document.createRange();r.setStart(p,0);r.setEnd(n,o);return +p.dataset.o+r.toString().length};
@@ -403,8 +432,8 @@ function choisir(){const g=getSelection();if(g.isCollapsed||!$('#page')?.contain
 pop(`<p class="sm mut">Utiliser ce passage pour</p>${[Q(V.q),...S.Q.filter(q=>q.id!=V.q)].map((q,i)=>`<button class="it" data-a="preuve" data-id="${q.id}">${i?h(q.l):`<b>${h(q.l)}</b>`}</button>`).join('')}${e-s<40?'<button class="it lnk" data-a="selkw">Ajouter aux mots-clés</button>':''}`,r.getBoundingClientRect())}
 document.addEventListener('pointerup',e=>{if(!e.target.closest?.('.pop'))setTimeout(choisir,10)});
 document.addEventListener('keyup',e=>{if(e.shiftKey||e.key=='Shift')choisir()});
-addEventListener('hashchange',()=>{$('#pop').hidden=true;draw(route()=='dossiers'?'doc':'')});
-draw('doc');
+addEventListener('hashchange',()=>{$('#pop').hidden=true;draw(route()=='dossier'?'doc':'')});
+draw(route()=='dossier'?'doc':'');
 }
 </script>
 </body>
