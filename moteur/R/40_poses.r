@@ -236,6 +236,21 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   poses <- poses |> left_join(resume_actes, by = "POSE_ID") |> mutate(NB_ACTES = coalesce(NB_ACTES, 0L))
 
   # -------------------------------------------------------------------
+  # 6 bis. Autres DMI facturés (LPP du séjour, hors codes suivis) à ± tolérance de la pose : libellé LPP
+  # -------------------------------------------------------------------
+  autres_lpp <- lpp |>
+    filter(!CODE_LPP %in% codes, !is.na(DATE_CONSOMMATION)) |>
+    distinct(IEP, CODE_LPP, LIB_LPP, DATE_CONSOMMATION) |>
+    inner_join(poses |> select(POSE_ID, IEP, DATE_POSE), by = "IEP", relationship = "many-to-many") |>
+    filter(abs(as.numeric(difftime(as.Date(DATE_CONSOMMATION), as.Date(DATE_POSE), units = "days"))) <= tol) |>
+    mutate(DMI = if_else(is.na(LIB_LPP) | !nzchar(LIB_LPP), CODE_LPP, paste0(str_squish(LIB_LPP), " (", CODE_LPP, ")"))) |>
+    group_by(POSE_ID) |>
+    summarise(AUTRES_DMI_LPP = paste(unique(DMI), collapse = " / "),
+              NB_AUTRES_DMI_LPP = n_distinct(CODE_LPP), .groups = "drop")
+  poses <- poses |> left_join(autres_lpp, by = "POSE_ID") |>
+    mutate(NB_AUTRES_DMI_LPP = coalesce(NB_AUTRES_DMI_LPP, 0L))
+
+  # -------------------------------------------------------------------
   # 7. RSS contenant la pose (GHM, DP, DR) et UF au moment de la pose
   # -------------------------------------------------------------------
   rss <- sejours |>
@@ -323,7 +338,7 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     relocate(POSE_ID, IPP, IEP, DATE_POSE, STATUT_POSE, SOURCES_POSE, AGE_POSE, CLASSE_AGE, SEXE,
              GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, LIBELLE_ACTE_PRINCIPAL, MOTIF_CATEGORIE,
              LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT, TYPE_INTERVENTION_CRO, ACTE_CRO,
-             AUTRES_DMI_CRO, ANTIBIOTIQUES_CRO, TEMPS_SCOPIE) |>
+             AUTRES_DMI_LPP, AUTRES_DMI_CRO, ANTIBIOTIQUES_CRO, TEMPS_SCOPIE) |>
     arrange(IEP, DATE_POSE)
 
   # Table séjours (une ligne par IEP de la population)

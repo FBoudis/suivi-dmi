@@ -249,6 +249,14 @@ extraire_materiel <- function(lignes, regex_code, codes_produit = character(0)) 
       # libellé : cellule (séparée par |) où le code apparaît, sinon texte entre le code et le lot
       cell <- cells[str_detect(cells, fixed(c))][1]
       lib <- if (length(cells) > 1 && !is.na(cell)) cell else str_sub(seg, nchar(c) + 1)
+      # texte libre « Medtronic CAPSURE Sense 4074 (implantée le ...) (PJN2154505) » : le nom est AVANT le code
+      if (length(cells) <= 1) {
+        apres <- str_squish(str_remove_all(lib, "\\(?implant[a-z\u00e9]* le [0-9/]+\\)?|[()]"))
+        deb_avant <- if (k > 1) debuts[k - 1] + nchar(codes[k - 1]) else 1L
+        avant <- str_sub(l, deb_avant, debuts[k] - 1) |> str_remove("^.*:") |>
+          str_remove_all("\\(?implant[a-z\u00e9]* le [0-9/]+\\)?|[()]") |> str_remove_all("^[\\s/;,.-]+|[\\s/;,.-]+$") |> str_squish()
+        if ((!nzchar(apres) || str_detect(apres, "^(lot|n\u00b0|no)\\b")) && nzchar(avant)) lib <- avant
+      }
       lib <- lib |> str_remove(regex_lot) |> str_remove_all(fixed(c)) |> str_replace_all("[#*|]", " ") |>
         str_remove_all("^[\\s:;,.-]+|[\\s:;,.-]+$") |> str_squish()
       if (!nzchar(lib) && length(cells) > 1) {

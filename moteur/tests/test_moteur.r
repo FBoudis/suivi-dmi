@@ -36,6 +36,7 @@ verif(pose("900001")$LOT_CRO == "R220525", "900001 : lot lu dans le HTML positio
 verif(pose("900001")$CODE_PRODUIT_CRO == "CMRM6133INT", "900001 : reference produit TYRX")
 verif(grepl("Boitier DAI simple chambre (DVFB1D4)", pose("900001")$AUTRES_DMI_CRO, fixed = TRUE), "900001 : autres DMI du CRO")
 verif(res$completude$PCT_REMPLI[res$completude$COLONNE == "IEP"] == 100, "completude calculee")
+verif(grepl("AUTRE DMI (3140339)", pose("900002")$AUTRES_DMI_LPP, fixed = TRUE), "900002 : autre DMI facture (LPP du sejour)")
 verif(pose("900001")$LOT_SUIVI && !pose("900003")$LOT_SUIVI, "lot suivi R220525 signale")
 verif(pose("900001")$ACTE_CLASSANT_PRINCIPAL == "DEKA002", "900001 : acte classant via n d'intervention")
 verif(grepl("Changement de boitier", pose("900001")$MOTIF_CATEGORIE), "900001 : motif categorise")
@@ -84,6 +85,9 @@ verif(identical(variante_mot_cle("pose d une enveloppe tryx", "tyrx", 1L), "tryx
         is.na(variante_mot_cle("type de boitier", "tyrx", 1L)), "variantes : inversion acceptee, mot voisin refuse")
 verif(grepl("fuzzy({tyrx}", requete_texte(c("tyrx", "tyr-x"), TRUE), fixed = TRUE) &&
         grepl("{tyr-x}", requete_texte(c("tyrx", "tyr-x"), TRUE), fixed = TRUE), "recherche approchee : fuzzy sur tyrx, exact sur tyr-x")
+lm <- extraire_materiel("Sonde VD : Medtronic CAPSURE Sense 4074 (implantee le 23/03/2010) (PJN2154505)",
+                        cfg_t$dispositif$regex_code_produit)
+verif(lm$LIBELLE_PRODUIT == "Medtronic CAPSURE Sense 4074", "texte libre : nom du DMI lu avant le numero")
 verif(lt$LIGNE_TRACABILITE[6] && !lt$LIGNE_TRACABILITE[7], "tracabilite sans lot vs simple mention dans le recit")
 
 cat("\n", if (echecs == 0) "Tous les tests passent" else paste(echecs, "echec(s)"), "\n")

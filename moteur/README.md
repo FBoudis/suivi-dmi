@@ -103,7 +103,7 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 
 | Fichier | Grain | Contenu principal |
 |---|---|---|
-| `poses.parquet` | pose | statut, sources, lot et `CONFIANCE_LOT`, `LOT_SUIVI`, type d'intervention (CRO), autres DMI du CRO, antibiotiques, temps de scopie, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
+| `poses.parquet` | pose | statut, sources, lot et `CONFIANCE_LOT`, `LOT_SUIVI`, type d intervention (CRO), autres DMI facturés (`AUTRES_DMI_LPP`, libellé LPP) et tracés au CRO (`AUTRES_DMI_CRO`), antibiotiques, temps de scopie, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
 | `actes_pose.parquet` | pose x acte | code, libellé, classant, lien (intervention / même jour) |
 | `sejours.parquet` | IEP | portes d'entrée, dates, parcours UF, nb poses, nb CRO, autres DMI en sus |
 | `rss.parquet` | RSS | GHM, DP, DR, dates |
@@ -132,7 +132,7 @@ Rscript moteur/tests/test_moteur.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 37 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 39 vérifications.
 
 ## Points à vérifier au premier lancement réel
 
