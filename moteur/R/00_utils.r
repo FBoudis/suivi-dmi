@@ -128,6 +128,9 @@ config_defaut <- function() {
     ),
     motifs = data.frame(categorie = character(0), regex = character(0)),
     types_intervention = data.frame(categorie = character(0), regex = character(0)),
+    types_dispositif   = data.frame(categorie = character(0), regex = character(0)),
+    # Bloc (HMBloc) : source optionnelle, connexion technique.connexions$bloc
+    bloc = list(actif = FALSE, secteurs = character(0)),
     antibiotiques = character(0),
     rubriques_cro = NULL,
     technique = list(
@@ -145,10 +148,16 @@ lire_config <- function(chemin) {
   brut <- jsonlite::fromJSON(chemin, simplifyVector = TRUE)
   # tableaux (data.frame) repris tels quels : modifyList les fusionnerait colonne par colonne
   motifs <- brut$motifs; rubriques <- brut$rubriques_cro; types <- brut$types_intervention
-  brut$motifs <- NULL; brut$rubriques_cro <- NULL; brut$types_intervention <- NULL
+  types_dispo <- brut$types_dispositif
+  brut$motifs <- NULL; brut$rubriques_cro <- NULL; brut$types_intervention <- NULL; brut$types_dispositif <- NULL
   cfg  <- utils::modifyList(config_defaut(), brut)
   cfg$motifs <- motifs
   cfg$types_intervention <- if (length(types)) as.data.frame(types) else config_defaut()$types_intervention
+  cfg$types_dispositif <- if (length(types_dispo)) as.data.frame(types_dispo) else config_defaut()$types_dispositif
+  cfg$bloc$actif    <- isTRUE(cfg$bloc$actif)
+  cfg$bloc$secteurs <- str_trim(as.character(unlist(cfg$bloc$secteurs)))
+  if (cfg$bloc$actif && (is.null(cfg$technique$connexions$bloc) || !length(cfg$bloc$secteurs)))
+    stop("bloc.actif = true demande technique.connexions.bloc et au moins un secteur (bloc.secteurs).", call. = FALSE)
   cfg$antibiotiques <- str_trim(as.character(unlist(cfg$antibiotiques)))
   cfg$rubriques_cro <- rubriques
 
@@ -339,6 +348,14 @@ en_date <- function(x) {
   x <- as.character(x)
   out <- suppressWarnings(as.Date(x, tryFormats = c("%Y-%m-%d", "%d/%m/%Y"), optional = TRUE))
   out
+}
+
+# Date + heure (horaires réels du bloc), fuseau Europe/Paris
+en_datetime <- function(x) {
+  if (inherits(x, "POSIXt")) return(as.POSIXct(x, tz = "Europe/Paris"))
+  if (inherits(x, "Date")) return(as.POSIXct(x, tz = "Europe/Paris"))
+  suppressWarnings(as.POSIXct(as.character(x), tz = "Europe/Paris",
+                              tryFormats = c("%Y-%m-%d %H:%M:%OS", "%Y-%m-%d %H:%M", "%Y-%m-%d"), optional = TRUE))
 }
 
 # Garantit la présence de colonnes (tables vides ou requêtes sans résultat)

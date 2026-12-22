@@ -19,6 +19,7 @@ sortie <- Sys.getenv("MOTEUR_TEST_SORTIE", file.path(tempdir(), "moteur_test"))
 cfg <- jsonlite::fromJSON(file.path(dossier_tests, "..", "config", "tyrx.json"), simplifyVector = FALSE)
 cfg$job_id <- "test"
 cfg$entree$iep <- list("900001", "900099")
+cfg$bloc$actif <- TRUE; cfg$technique$connexions$bloc <- "bloc"
 cfg$technique$dossier_sortie <- sortie; cfg$technique$workers <- as.integer(Sys.getenv("MOTEUR_WORKERS", "1"))
 chemin <- file.path(tempdir(), "job_test.json")
 jsonlite::write_json(cfg, chemin, auto_unbox = TRUE, pretty = TRUE, null = "null")
@@ -37,6 +38,11 @@ verif(pose("900001")$CODE_PRODUIT_CRO == "CMRM6133INT", "900001 : reference prod
 verif(grepl("Boitier DAI simple chambre (DVFB1D4)", pose("900001")$AUTRES_DMI_CRO, fixed = TRUE), "900001 : autres DMI du CRO")
 verif(res$completude$PCT_REMPLI[res$completude$COLONNE == "IEP"] == 100, "completude calculee")
 verif(grepl("AUTRE DMI (3140339)", pose("900002")$AUTRES_DMI_LPP, fixed = TRUE), "900002 : autre DMI facture (LPP du sejour)")
+verif(pose("900001")$ACTE_BLOC == "CHANGEMENT BOITIER DEF" && pose("900001")$TYPE_INTERVENTION_POSE == "Changement de boitier" &&
+        pose("900001")$SOURCE_TYPE_INTERVENTION == "Bloc (HMBloc)", "900001 : intervention du bloc preferee a l'EEP du meme jour")
+verif(grepl("Defibrillateur endocavitaire", pose("900001")$TYPE_DISPOSITIF_BLOC) && !grepl("sous-cutane", pose("900001")$TYPE_DISPOSITIF_BLOC),
+      "900001 : type de dispositif (defibrillateur endocavitaire)")
+verif(pose("900001")$DUREE_BLOC_MIN == 50 && pose("900001")$IMC_BLOC == 26.1, "900001 : duree reelle et IMC du bloc")
 verif(pose("900001")$LOT_SUIVI && !pose("900003")$LOT_SUIVI, "lot suivi R220525 signale")
 verif(pose("900001")$ACTE_CLASSANT_PRINCIPAL == "DEKA002", "900001 : acte classant via n d'intervention")
 verif(grepl("Changement de boitier", pose("900001")$MOTIF_CATEGORIE), "900001 : motif categorise")

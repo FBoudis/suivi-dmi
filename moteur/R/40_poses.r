@@ -21,7 +21,7 @@ grappes_dates <- function(d, tol) {
   g
 }
 
-construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours, patients, cfg) {
+construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours, patients, cfg, bloc = NULL) {
   tol   <- cfg$regles$tolerance_jours
   codes <- cfg$dispositif$codes_lpp
   docs  <- cro$documents
@@ -251,6 +251,47 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     mutate(NB_AUTRES_DMI_LPP = coalesce(NB_AUTRES_DMI_LPP, 0L))
 
   # -------------------------------------------------------------------
+  # 6 ter. Bloc (HMBloc) : intervention programmée la plus proche de la pose (même IEP, ± tolérance)
+  # -------------------------------------------------------------------
+  cols_bloc <- c("ACTE_BLOC", "TYPE_INTERVENTION_BLOC", "TYPE_DISPOSITIF_BLOC", "SEPTICITE_BLOC",
+                 "REPRISE_BLOC", "IMC_BLOC", "DUREE_BLOC_MIN", "ECART_POSE_BLOC")
+  if (!is.null(bloc) && nrow(bloc)) {
+    pertinent <- function(a) {
+      r <- c(cfg$types_intervention$regex, cfg$types_dispositif$regex)
+      if (!length(r)) return(rep(FALSE, length(a)))
+      k <- norm_cle(coalesce(a, ""))
+      vapply(k, \(x) any(str_detect(x, regex(r, ignore_case = TRUE))), logical(1))
+    }
+    bp <- bloc |>
+      inner_join(poses |> select(POSE_ID, IEP, DATE_POSE), by = "IEP", relationship = "many-to-many") |>
+      mutate(ECART_POSE_BLOC = as.integer(as.Date(FSI_DATEDEBUT) - as.Date(DATE_POSE))) |>
+      filter(abs(ECART_POSE_BLOC) <= tol) |>
+      mutate(.PERTINENT = pertinent(FSI_ACTE)) |>
+      arrange(POSE_ID, abs(ECART_POSE_BLOC), desc(.PERTINENT)) |>
+      distinct(POSE_ID, .keep_all = TRUE) |>
+      mutate(
+        ACTE_BLOC = FSI_ACTE,
+        TYPE_INTERVENTION_BLOC = vapply(FSI_ACTE, \(a) categoriser_motif(a, cfg$types_intervention), character(1)),
+        TYPE_DISPOSITIF_BLOC   = vapply(FSI_ACTE, \(a) categoriser_motif(a, cfg$types_dispositif), character(1)),
+        SEPTICITE_BLOC = FSI_SEPTICITE,
+        REPRISE_BLOC   = FSI_REPRISE,
+        IMC_BLOC = {
+          t <- if_else(FSI_TAILLE > 3, FSI_TAILLE / 100, FSI_TAILLE)
+          i <- round(FSI_POIDS / t^2, 1)
+          if_else(is.finite(i) & i >= 10 & i <= 80, i, NA_real_)
+        },
+        DUREE_BLOC_MIN = {
+          d <- as.numeric(difftime(FSI_HFINR, FSI_HDEBUTR, units = "mins"))
+          if_else(!is.na(d) & d > 0 & d < 24 * 60, round(d), NA_real_)
+        }) |>
+      select(POSE_ID, all_of(cols_bloc))
+    poses <- poses |> left_join(bp, by = "POSE_ID")
+  } else {
+    for (c in cols_bloc) poses[[c]] <- if (c %in% c("IMC_BLOC", "DUREE_BLOC_MIN", "REPRISE_BLOC")) NA_real_ else
+      if (c == "ECART_POSE_BLOC") NA_integer_ else NA_character_
+  }
+
+  # -------------------------------------------------------------------
   # 7. RSS contenant la pose (GHM, DP, DR) et UF au moment de la pose
   # -------------------------------------------------------------------
   rss <- sejours |>
@@ -321,6 +362,15 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     ) |>
     select(-.ref, -IPP_CORA, -IPP_EDS)
 
+  # Type d'intervention retenu : libellé du bloc (HMBloc) en priorité, sinon rubrique Actes du CRO
+  poses <- poses |>
+    mutate(.B = if_else(TYPE_INTERVENTION_BLOC %in% c(NA, "Non categorise"), NA_character_, TYPE_INTERVENTION_BLOC),
+           .C = if_else(TYPE_INTERVENTION_CRO %in% c(NA, "Non categorise"), NA_character_, TYPE_INTERVENTION_CRO),
+           TYPE_INTERVENTION_POSE = coalesce(.B, .C),
+           SOURCE_TYPE_INTERVENTION = case_when(!is.na(.B) ~ "Bloc (HMBloc)", !is.na(.C) ~ "CRO (rubrique Actes)",
+                                                TRUE ~ NA_character_)) |>
+    select(-.B, -.C)
+
   # -------------------------------------------------------------------
   # 9. Statut et sources
   # -------------------------------------------------------------------
@@ -337,7 +387,8 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     ) |>
     relocate(POSE_ID, IPP, IEP, DATE_POSE, STATUT_POSE, SOURCES_POSE, AGE_POSE, CLASSE_AGE, SEXE,
              GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, LIBELLE_ACTE_PRINCIPAL, MOTIF_CATEGORIE,
-             LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT, TYPE_INTERVENTION_CRO, ACTE_CRO,
+             LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT, TYPE_INTERVENTION_POSE, SOURCE_TYPE_INTERVENTION,
+             ACTE_BLOC, TYPE_DISPOSITIF_BLOC, TYPE_INTERVENTION_CRO, ACTE_CRO,
              AUTRES_DMI_LPP, AUTRES_DMI_CRO, ANTIBIOTIQUES_CRO, TEMPS_SCOPIE) |>
     arrange(IEP, DATE_POSE)
 

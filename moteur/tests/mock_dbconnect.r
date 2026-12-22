@@ -107,6 +107,16 @@ mock <- list(
   eds_opposition = tibble(IPP = character(0), DATE_OPPOSITION = as.POSIXct(character(0)))
 )
 
+# Bloc (HMBloc) fictif
+mock$hmbloc_interventions <- tibble::tibble(
+  IEP = c("900001", "900001", "900002"), FSI_ID = c("B1", "B2", "B3"),
+  FSI_DATEDEBUT = as.POSIXct(c("2024-03-12", "2024-03-12", "2024-05-20"), tz = "Europe/Paris"),
+  FSI_HDEBUTR = as.POSIXct(c("2024-03-12 08:30", "2024-03-12 15:00", "2024-05-20 08:00"), tz = "Europe/Paris"),
+  FSI_HFINR   = as.POSIXct(c("2024-03-12 09:20", "2024-03-12 15:30", "2024-05-20 08:45"), tz = "Europe/Paris"),
+  FSI_SECTEURLIB = "RYTHMOLOGIE",
+  FSI_ACTE = c("CHANGEMENT BOITIER DEF", "EEP", "IMPLANTATION PACE DOUBLE"),
+  FSI_SEPTICITE = c("1", "1", "1"), FSI_REPRISE = 0, FSI_POIDS = c(80, 80, 60), FSI_TAILLE = c(175, 175, 160))
+
 # Le moteur lit les CRO en deux requêtes (métadonnées puis CLOB)
 mock$eds_documents_meta  <- dplyr::select(mock$eds_documents, -TEXTE, -TEXTE_AFFICHAGE)
 mock$eds_documents_texte <- dplyr::select(mock$eds_documents, ID_ENTREPOT, TEXTE, TEXTE_AFFICHAGE)

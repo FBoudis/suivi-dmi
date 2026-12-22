@@ -128,6 +128,14 @@ run_extraction <- function(chemin_config) {
   log_msg("CORA : ", n_distinct(sejours$IEP), " sejours, ", nrow(lpp), " lignes LPP, ",
           nrow(interventions), " interventions, ", nrow(actes), " actes CCAM")
 
+  # Bloc (HMBloc), optionnel : une requête sur la période et les secteurs, rapprochée des poses dans R
+  bloc <- NULL
+  if (isTRUE(cfg$bloc$actif)) {
+    etape("Bloc (HMBloc)", 50)
+    bloc <- tryCatch({ ouvrir_connexion("bloc"); extraire_bloc("bloc", cfg) },
+                     error = function(e) { log_msg("Bloc (HMBloc) indisponible, etape ignoree : ", conditionMessage(e)); NULL })
+  }
+
   # -------------------------------------------------------------------
   # EDS : CRO
   # -------------------------------------------------------------------
@@ -141,7 +149,7 @@ run_extraction <- function(chemin_config) {
   # Poses, contrôles, export
   # -------------------------------------------------------------------
   etape("Construction des poses", 85)
-  res <- construire_poses(inclusion, lpp, cro, interventions, actes, sejours, patients, cfg)
+  res <- construire_poses(inclusion, lpp, cro, interventions, actes, sejours, patients, cfg, bloc)
   log_msg("Poses : ", nrow(res$poses), " (", paste(names(table(res$poses$STATUT_POSE)),
           table(res$poses$STATUT_POSE), sep = " = ", collapse = ", "), ")")
 

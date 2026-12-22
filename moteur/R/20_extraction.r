@@ -153,3 +153,25 @@ lire_document_morceaux <- function(id, con_eds) {
   if (is.na(texte) && is.na(html)) return(NULL)
   tibble(ID_ENTREPOT = as.character(id), TEXTE = texte, TEXTE_AFFICHAGE = html)
 }
+
+
+# ---------------------------------------------------------------------
+# Bloc (HMBloc) : interventions de la période et des secteurs configurés, une seule requête
+# ---------------------------------------------------------------------
+extraire_bloc <- function(con_bloc, cfg) {
+  sql <- charger_sql("hmbloc_interventions",
+                     ":DATE_DEBUT:" = sql_date(as.Date(cfg$perimetre$date_debut) - cfg$regles$tolerance_jours),
+                     ":DATE_FIN:"   = sql_date(as.Date(cfg$perimetre$date_fin) + cfg$regles$tolerance_jours),
+                     ":SECTEURS:"   = paste(sql_str(cfg$bloc$secteurs), collapse = ", "))
+  b <- requete(con_bloc, sql)
+  b <- assurer_colonnes(b, list(IEP = NA_character_, FSI_ID = NA_character_, FSI_DATEDEBUT = as.POSIXct(NA),
+                                FSI_HDEBUTR = as.POSIXct(NA), FSI_HFINR = as.POSIXct(NA), FSI_SECTEURLIB = NA_character_,
+                                FSI_ACTE = NA_character_, FSI_SEPTICITE = NA_character_, FSI_REPRISE = NA_real_,
+                                FSI_POIDS = NA_real_, FSI_TAILLE = NA_real_)) |>
+    mutate(across(c(IEP, FSI_ID, FSI_SECTEURLIB, FSI_ACTE, FSI_SEPTICITE), as.character),
+           FSI_DATEDEBUT = en_date(FSI_DATEDEBUT),
+           across(c(FSI_HDEBUTR, FSI_HFINR), en_datetime),
+           across(c(FSI_REPRISE, FSI_POIDS, FSI_TAILLE), \(x) suppressWarnings(as.numeric(x))))
+  log_msg("Bloc (HMBloc) : ", nrow(b), " interventions (", paste(cfg$bloc$secteurs, collapse = ", "), ")")
+  b
+}

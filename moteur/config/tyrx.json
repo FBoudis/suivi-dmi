@@ -42,12 +42,23 @@
     {"categorie": "Reprise / revision de loge", "regex": "reprise|revision|repositionnement|reintervention|\\bloge\\b"},
     {"categorie": "Extraction / explantation",  "regex": "extraction|explant|ablation"}
   ],
+  "types_dispositif": [
+    {"categorie": "Stimulateur double chambre",   "regex": "(pace|pm|stimulateur) double"},
+    {"categorie": "Stimulateur simple chambre",   "regex": "(pace|pm|stimulateur) simple"},
+    {"categorie": "Stimulateur sans sonde",       "regex": "sans sonde|capsule|micra"},
+    {"categorie": "Stimulation branche gauche",   "regex": "branche gauche"},
+    {"categorie": "Defibrillateur sous-cutane",   "regex": "\\b(def|dai)\\b sous cutane"},
+    {"categorie": "Defibrillateur endocavitaire", "regex": "\\b(def|dai)\\b(?!.*sous cutane)|defibrillateur"},
+    {"categorie": "Resynchronisation (CRT)",      "regex": "\\bbiv\\b|triple|resynchro|\\bcrt"},
+    {"categorie": "Moniteur implantable",         "regex": "reveal|holter implantable|moniteur"}
+  ],
+  "bloc": {"actif": false, "secteurs": ["RYTHMOLOGIE"]},
   "antibiotiques": ["cefazoline", "cefuroxime", "vancomycine", "clindamycine", "teicoplanine",
                     "daptomycine", "gentamicine", "amoxicilline", "rifampicine"],
   "technique": {
     "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
     "dossier_sortie": "../03_LIVRABLES/moteur",
-    "connexions": {"eds": "eds", "cora": "cora"},
+    "connexions": {"eds": "eds", "cora": "cora", "bloc": null},
     "chunk_documents": 50,
     "workers": 1
   }

@@ -69,6 +69,8 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 | `regles.tolerance_jours` | écart maximal pose / intervention bloc / CRO | `3` |
 | `regles.dedoublonner_lpp` | une ligne par séjour x code x date (doublons 2024) | `true` |
 | `types_intervention` | tableau `categorie` / `regex` appliqué à la rubrique « Actes » du CRO (et à l'indication) -> `TYPE_INTERVENTION_CRO` | 5 catégories |
+| `types_dispositif` | tableau `categorie` / `regex` appliqué au libellé du bloc -> `TYPE_DISPOSITIF_BLOC` | stimulateur, DAI, CRT... |
+| `bloc.actif`, `bloc.secteurs` | source HMBloc (optionnelle) : interventions des secteurs sur la période, rapprochées des poses dans R ; demande `technique.connexions.bloc` | `false`, `RYTHMOLOGIE` |
 | `antibiotiques` | molécules cherchées dans le CRO -> `ANTIBIOTIQUES_CRO` (antibioprophylaxie) | cefazoline, vancomycine... |
 | `motifs` | tableau `categorie` / `regex` appliqué à l'indication (texte en minuscules sans accents) | 6 catégories |
 | `rubriques_cro` | optionnel : tableau `CONCEPT` / `REGEX` des rubriques du CRO (défaut : dictionnaire de 09_parametre_audit.r) | |
@@ -103,7 +105,7 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 
 | Fichier | Grain | Contenu principal |
 |---|---|---|
-| `poses.parquet` | pose | statut, sources, lot et `CONFIANCE_LOT`, `LOT_SUIVI`, type d intervention (CRO), autres DMI facturés (`AUTRES_DMI_LPP`, libellé LPP) et tracés au CRO (`AUTRES_DMI_CRO`), antibiotiques, temps de scopie, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
+| `poses.parquet` | pose | statut, sources, type d'intervention retenu (`TYPE_INTERVENTION_POSE`, `SOURCE_TYPE_INTERVENTION` : bloc puis CRO), bloc (`ACTE_BLOC`, `TYPE_DISPOSITIF_BLOC`, `SEPTICITE_BLOC`, `IMC_BLOC`, `DUREE_BLOC_MIN`), lot et `CONFIANCE_LOT`, `LOT_SUIVI`, type d intervention (CRO), autres DMI facturés (`AUTRES_DMI_LPP`, libellé LPP) et tracés au CRO (`AUTRES_DMI_CRO`), antibiotiques, temps de scopie, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
 | `actes_pose.parquet` | pose x acte | code, libellé, classant, lien (intervention / même jour) |
 | `sejours.parquet` | IEP | portes d'entrée, dates, parcours UF, nb poses, nb CRO, autres DMI en sus |
 | `rss.parquet` | RSS | GHM, DP, DR, dates |
@@ -132,7 +134,7 @@ Rscript moteur/tests/test_moteur.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 40 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 43 vérifications.
 
 ## Points à vérifier au premier lancement réel
 

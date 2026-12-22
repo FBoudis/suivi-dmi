@@ -41,3 +41,23 @@ Faux ami : `ID_LOT` (toutes les tables EDS) est le lot d'intégration eHop, pas 
 - Écart date de consommation / date d'intervention bloc (même séjour) : 0 jour pour 866 séjours,
   1 à 12 séjours entre -3 et +3 jours.
 - Actes du jour les plus fréquents : `ZZQK002`, `DEKA001`, `DEKA002`, famille `DELF`, `DEGA003`, `QZQM001`.
+
+
+## HMBloc (22/12/2026)
+
+Accès par une connexion EDS particulière (lien `@hmbloc`), pas depuis CORA. Table des interventions `BFSI`
+(+ `PMOUV` pour l'IEP, `trim(mp_clenipcomp)`). Secteur `RYTHMOLOGIE` : 10 130 interventions depuis 2023.
+
+| Colonne | Remplissage (rythmologie) | Usage |
+|---|---|---|
+| `FSI_ACTE` | ~100 % | **intervention programmée** (« motif de bloc ») : IMPLANTATION PACE DOUBLE, CHANGEMENT BOITIER DEF... |
+| `FSI_SEPTICITE` | 99,5 % | septicité |
+| `FSI_POIDS`, `FSI_TAILLE` | 99 % | IMC |
+| `FSI_HDEBUTR`, `FSI_HFINR` | 89 % | horaires réels (durée) |
+| `FSI_OBS_SERVICE` | 11 % | texte libre |
+| `FSI_ACTELIB2` | 5 % | peu utile |
+| `FSI_MOTIF`, `PMOUV.MP_PATHOLOGIE` | 0 % | vides |
+| `FSI_LIBELLE` | rare | commentaire libre propre au patient (« sous eliquis ») : non repris |
+
+Une liste d'IEP à travers le lien est très lente (`trim` sur la colonne, paquets) : le moteur lit la période et les
+secteurs en une requête et rapproche dans R. Tables à explorer plus tard : `FIC_ISO` (fiche infection du site opératoire).
