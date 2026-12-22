@@ -106,12 +106,17 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
          intervention programmée, actes (`actes_pose`), CRO annoté (`documents.HTML_ANNOTE` via `st.components.v1.html`) ;
       5. **qualité** : contrôles (`controles.parquet`), complétude, concordances.
       Lecture parquet avec pandas/pyarrow ; aucune donnée patient dans le dépôt ; chemin des sorties configurable.
-- [x] 22/12 : **maquette cliquable** `docs/maquette/index.html` (données fictives, à ouvrir dans un navigateur), en attente
-      de l'avis de Fabio. Décidé : paramétrage / dossiers / synthèse ; onglet Dossiers = **tableau complet** (grille + données récupérées), un
-      clic ouvre le dossier : éléments à gauche, **explorateur de documents** (par type ou date) et lecture à droite ; tous les documents du séjour ; réponses de l'auditeur
-      stockées à part des sorties du moteur (jamais écrasées). À décider : utilisateurs (choix de session ou compte CHU),
-      Streamlit ou page web servie par Python (surlignage et volets difficiles en Streamlit).
-      Moteur à adapter : grille en configuration (codée en dur dans `60_grille.r`), extraction de tous les types de documents.
+- [x] 22/12 : **maquette cliquable** `docs/maquette/index.html` (données fictives, à ouvrir dans un navigateur). Demande de
+      Fabio : application **générique**, qui ne montre que ce que les bases fournissent (**pas de grille RESOMEDIT ni de
+      conformités pour le moment**). Une ligne = une pose. Trois niveaux : catalogue commun (colonnes de `poses.parquet`),
+      réglage par dispositif (JSON), colonnes ajoutées par l'équipe. Deux audits d'exemple : TYRX et prothèse de hanche.
+      Écrans : paramétrage ; **tableau complet** des poses, un clic ouvre le dossier (éléments à gauche, **explorateur de
+      documents** et lecture à droite, surlignage gardé comme preuve) ; synthèse (remplissage, accord des sources, alertes).
+      Corrections, colonnes et preuves stockées à part des sorties du moteur, jamais écrasées.
+- [ ] À décider : Streamlit ou page web servie par Python (surlignage et volets difficiles en Streamlit) ; connexion (compte CHU)
+- [ ] Moteur, généralisation : tailles 6133 / 6122 (`40_poses.r`, contrôle dans `50_controles.r`), rôles boîtier / sonde
+      (`20_extraction.r`) à remplacer par des catégories d'articles associés configurables ; `60_grille.r` optionnel ;
+      extraction de tous les types de documents du séjour, avec un filtre distinct de celui qui sert à trouver les poses
 - [ ] Classification des articles par famille du catalogue (après exploration)
 - [ ] DAS + liste de diagnostics (LED, plaie, facteurs de risque) + Elixhauser -> conformité 3
 - [ ] Relecture ciblée des documents du séjour (extraits)
