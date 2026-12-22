@@ -124,7 +124,7 @@
     }
   ],
   "bloc": {
-    "actif": false,
+    "actif": true,
     "secteurs": [
       "RYTHMOLOGIE"
     ],
