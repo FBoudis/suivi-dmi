@@ -57,7 +57,7 @@ d'origine (copie dans `reference/`).
 ## Tester
 
 ```
-Rscript moteur/tests/test_moteur.r          # 43 vérifications, sans base
+Rscript moteur/tests/test_moteur.r          # 46 vérifications, sans base
 ```
 
 Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test écrit des `.rds`.
@@ -78,6 +78,10 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
       seul) / sans CRO 164 ; variantes tyrex (64), tryx (15), tirx (1) ; recherche approchée : 1482 CRO, 848 séjours
 - [ ] Constats qualité à exploiter : 146 CRO sans ligne LPP, 164 LPP sans CRO citant le dispositif (dont 154 séjours
       sans aucun CRO dans l'entrepôt), 147 doublons LPP (2024) ; indication absente du modèle de CRO du bloc (36 %)
+- [x] 22/12 : **HMBloc source n° 1** (méthode : `docs/grille_audit.md`) : porte d'entrée BLOC, poses ancrées sur
+      l'intervention où le dispositif est tracé (`GART_LOTS` + `GARTICLE`), LPP rattaché, référence / lot / DM associé /
+      sondes depuis les articles ; connexion `getOracleConnectionCustom` avec identifiants en variables d'environnement
+- [ ] Suite immédiate : indication vérifiée par les articles, DAS + liste de diagnostics + Elixhauser, table `grille`
 - [ ] Plus tard : module **risque infectieux** (Elixhauser à partir des DAS, indicateurs configurables) ; reprise /
       infection après la pose (T82.7, poses suivantes) ; motif clinique depuis d'autres documents (courriers)
 - [ ] Application Streamlit (`app/`) **après** des résultats propres : formulaire + préréglages, lancement / suivi,

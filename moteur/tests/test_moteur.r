@@ -19,7 +19,8 @@ sortie <- Sys.getenv("MOTEUR_TEST_SORTIE", file.path(tempdir(), "moteur_test"))
 cfg <- jsonlite::fromJSON(file.path(dossier_tests, "..", "config", "tyrx.json"), simplifyVector = FALSE)
 cfg$job_id <- "test"
 cfg$entree$iep <- list("900001", "900099")
-cfg$bloc$actif <- TRUE; cfg$technique$connexions$bloc <- "bloc"
+cfg$bloc$actif <- TRUE
+Sys.setenv(HMBLOC_USER = "fictif", HMBLOC_MDP = "fictif")   # connexion personnalisée lue dans l'environnement
 cfg$technique$dossier_sortie <- sortie; cfg$technique$workers <- as.integer(Sys.getenv("MOTEUR_WORKERS", "1"))
 chemin <- file.path(tempdir(), "job_test.json")
 jsonlite::write_json(cfg, chemin, auto_unbox = TRUE, pretty = TRUE, null = "null")
@@ -43,6 +44,12 @@ verif(pose("900001")$ACTE_BLOC == "CHANGEMENT BOITIER DEF" && pose("900001")$TYP
 verif(grepl("Defibrillateur endocavitaire", pose("900001")$TYPE_DISPOSITIF_BLOC) && !grepl("sous-cutane", pose("900001")$TYPE_DISPOSITIF_BLOC),
       "900001 : type de dispositif (defibrillateur endocavitaire)")
 verif(pose("900001")$DUREE_BLOC_MIN == 50 && pose("900001")$IMC_BLOC == 26.1, "900001 : duree reelle et IMC du bloc")
+verif(pose("900001")$TRACE_BLOC == "Trace au bloc" && pose("900001")$REFERENCE_BLOC == "Enveloppe antibac TYRX grande taille 7,4 x 8,5 cm cm réf CMRM6133INT" &&
+        pose("900001")$LOT_BLOC == "R220525" && pose("900001")$DM_ASSOCIE_BLOC == "Défibrillateur triple chambre",
+      "900001 : tracabilite HMBloc (reference, lot, DM associe)")
+verif(pose("900002")$NB_SONDES_BLOC == 2 && !pose("900002")$TOUS_ARTICLES_AVEC_LOT_BLOC %in% FALSE,
+      "900002 : sondes comptees, lot ou numero de serie pour chaque article")
+verif(pose("900003")$TRACE_BLOC == "Non trace au bloc", "900003 : pose non tracee au bloc")
 verif(pose("900001")$LOT_SUIVI && !pose("900003")$LOT_SUIVI, "lot suivi R220525 signale")
 verif(pose("900001")$ACTE_CLASSANT_PRINCIPAL == "DEKA002", "900001 : acte classant via n d'intervention")
 verif(grepl("Changement de boitier", pose("900001")$MOTIF_CATEGORIE), "900001 : motif categorise")

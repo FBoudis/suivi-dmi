@@ -53,7 +53,40 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     mutate(SOURCE_LPP = TRUE)
 
   # -------------------------------------------------------------------
-  # 2. CRO mentionnant le dispositif : rattachement aux poses LPP, sinon nouvelles poses
+  # 1 bis. Bloc (HMBloc), source n° 1 : une pose par séjour et par jour où le dispositif a été tracé.
+  #        Les poses LPP à ± tolérance d'une pose bloc y sont rattachées (contrôle de facturation).
+  # -------------------------------------------------------------------
+  bloc_i <- if (!is.null(bloc)) bloc$interventions else NULL
+  bloc_a <- if (!is.null(bloc)) bloc$articles else NULL
+  poses_bloc <- if (!is.null(bloc_a) && any(bloc_a$ROLE == "Dispositif")) {
+    bloc_a |> filter(ROLE == "Dispositif") |>
+      inner_join(bloc_i |> select(FSI_ID, IEP, DATE_POSE = FSI_DATEDEBUT), by = "FSI_ID") |>
+      filter(!is.na(IEP), !is.na(DATE_POSE)) |>
+      group_by(IEP, DATE_POSE) |>
+      summarise(FSI_ID_POSE = first(FSI_ID), .groups = "drop") |>
+      mutate(SOURCE_BLOC = TRUE)
+  } else tibble(IEP = character(0), DATE_POSE = as.Date(character(0)), FSI_ID_POSE = character(0), SOURCE_BLOC = logical(0))
+
+  if (nrow(poses_bloc)) {
+    lpp_m <- rapprocher_dates(poses_lpp, poses_bloc |> select(IEP, DATE_POSE_BLOC = DATE_POSE),
+                              "DATE_POSE", "DATE_POSE_BLOC", tol, "ECART_LPP_BLOC")
+    lpp_agg <- lpp_m |> filter(!is.na(DATE_POSE_BLOC)) |>
+      group_by(IEP, DATE_POSE = DATE_POSE_BLOC) |>
+      summarise(CODES_LPP = paste(sort(unique(unlist(str_split(CODES_LPP, ", ")))), collapse = ", "),
+                LIB_LPP = first(LIB_LPP), NB_LIGNES_LPP = sum(NB_LIGNES_LPP), NB_LIGNES_LPP_RETENUES = sum(NB_LIGNES_LPP_RETENUES),
+                QTE_LPP = sum(QTE_LPP), PRIX_ACHAT_LPP = sum(PRIX_ACHAT_LPP), PRIX_VENTE_LPP = sum(PRIX_VENTE_LPP),
+                DOUBLON_LPP = any(DOUBLON_LPP), DATE_LPP = min(DATE_POSE), .groups = "drop") |>
+      mutate(SOURCE_LPP = TRUE)
+    poses_lpp <- bind_rows(
+      poses_bloc |> left_join(lpp_agg, by = c("IEP", "DATE_POSE")) |> mutate(SOURCE_LPP = coalesce(SOURCE_LPP, FALSE)),
+      lpp_m |> filter(is.na(DATE_POSE_BLOC)) |> select(-DATE_POSE_BLOC, -ECART_LPP_BLOC) |>
+        mutate(DATE_LPP = DATE_POSE, SOURCE_BLOC = FALSE))
+  } else {
+    poses_lpp <- poses_lpp |> mutate(DATE_LPP = DATE_POSE, SOURCE_BLOC = FALSE, FSI_ID_POSE = NA_character_)
+  }
+
+  # -------------------------------------------------------------------
+  # 2. CRO mentionnant le dispositif : rattachement aux poses bloc / LPP, sinon nouvelles poses
   # -------------------------------------------------------------------
   cro_cand <- docs |>
     filter(MENTION_DISPOSITIF %in% TRUE) |>
@@ -74,7 +107,7 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
 
   poses_cro <- cro_seuls |>
     distinct(IEP, DATE_POSE) |>
-    mutate(SOURCE_LPP = FALSE)
+    mutate(SOURCE_LPP = FALSE, SOURCE_BLOC = FALSE)
 
   liens_mention <- bind_rows(
     cro_rattache |> filter(!is.na(DATE_POSE_LPP)) |> transmute(IEP, ID_ENTREPOT, DATE_DOC, DATE_POSE = DATE_POSE_LPP),
@@ -87,9 +120,9 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   poses <- bind_rows(poses_lpp, poses_cro)
   sans_pose <- inclusion |>
     filter(ENTREE_LISTE, !IEP %in% poses$IEP) |>
-    transmute(IEP, DATE_POSE = as.Date(NA), SOURCE_LPP = FALSE)
+    transmute(IEP, DATE_POSE = as.Date(NA), SOURCE_LPP = FALSE, SOURCE_BLOC = FALSE)
   poses <- bind_rows(poses, sans_pose) |>
-    mutate(DOUBLON_LPP = coalesce(DOUBLON_LPP, FALSE),
+    mutate(DOUBLON_LPP = coalesce(DOUBLON_LPP, FALSE), SOURCE_BLOC = coalesce(SOURCE_BLOC, FALSE),
            POSE_ID = paste0(IEP, "_", if_else(is.na(DATE_POSE), "SANSDATE", format(DATE_POSE, "%Y%m%d"))))
 
   # Périmètre : poses datées dans la période (les IEP de la liste sont toujours conservés)
@@ -251,25 +284,30 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     mutate(NB_AUTRES_DMI_LPP = coalesce(NB_AUTRES_DMI_LPP, 0L))
 
   # -------------------------------------------------------------------
-  # 6 ter. Bloc (HMBloc) : intervention programmée la plus proche de la pose (même IEP, ± tolérance)
+  # 6 ter. Bloc (HMBloc) : intervention de la pose (celle où le dispositif est tracé, sinon la plus proche
+  #        du même séjour à ± tolérance) et articles posés pendant cette intervention
   # -------------------------------------------------------------------
-  cols_bloc <- c("ACTE_BLOC", "TYPE_INTERVENTION_BLOC", "TYPE_DISPOSITIF_BLOC", "SEPTICITE_BLOC",
-                 "REPRISE_BLOC", "IMC_BLOC", "DUREE_BLOC_MIN", "ECART_POSE_BLOC")
-  if (!is.null(bloc) && nrow(bloc)) {
+  cols_bloc <- c("FSI_ID_RETENU", "ACTE_BLOC", "TYPE_INTERVENTION_BLOC", "TYPE_DISPOSITIF_BLOC", "SEPTICITE_BLOC",
+                 "REPRISE_BLOC", "IMC_BLOC", "DUREE_BLOC_MIN", "ECART_POSE_BLOC",
+                 "REFERENCE_BLOC", "NB_DISPOSITIF_BLOC", "LOT_BLOC", "DM_ASSOCIE_BLOC", "BOITIERS_BLOC",
+                 "NB_SONDES_BLOC", "NB_ARTICLES_BLOC", "TOUS_ARTICLES_AVEC_LOT_BLOC")
+  if (!is.null(bloc_i) && nrow(bloc_i)) {
     pertinent <- function(a) {
       r <- c(cfg$types_intervention$regex, cfg$types_dispositif$regex)
       if (!length(r)) return(rep(FALSE, length(a)))
       k <- norm_cle(coalesce(a, ""))
       vapply(k, \(x) any(str_detect(x, regex(r, ignore_case = TRUE))), logical(1))
     }
-    bp <- bloc |>
-      inner_join(poses |> select(POSE_ID, IEP, DATE_POSE), by = "IEP", relationship = "many-to-many") |>
-      mutate(ECART_POSE_BLOC = as.integer(as.Date(FSI_DATEDEBUT) - as.Date(DATE_POSE))) |>
-      filter(abs(ECART_POSE_BLOC) <= tol) |>
+    bp <- bloc_i |>
+      inner_join(poses |> select(POSE_ID, IEP, DATE_POSE, FSI_ID_POSE), by = "IEP", relationship = "many-to-many") |>
+      mutate(ECART_POSE_BLOC = as.integer(as.Date(FSI_DATEDEBUT) - as.Date(DATE_POSE)),
+             .TRACEE = coalesce(FSI_ID == FSI_ID_POSE, FALSE)) |>
+      filter(.TRACEE | abs(ECART_POSE_BLOC) <= tol) |>
       mutate(.PERTINENT = pertinent(FSI_ACTE)) |>
-      arrange(POSE_ID, abs(ECART_POSE_BLOC), desc(.PERTINENT)) |>
+      arrange(POSE_ID, desc(.TRACEE), abs(ECART_POSE_BLOC), desc(.PERTINENT)) |>
       distinct(POSE_ID, .keep_all = TRUE) |>
       mutate(
+        FSI_ID_RETENU = FSI_ID,
         ACTE_BLOC = FSI_ACTE,
         TYPE_INTERVENTION_BLOC = vapply(FSI_ACTE, \(a) categoriser_motif(a, cfg$types_intervention), character(1)),
         TYPE_DISPOSITIF_BLOC   = vapply(FSI_ACTE, \(a) categoriser_motif(a, cfg$types_dispositif), character(1)),
@@ -284,12 +322,34 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
           d <- as.numeric(difftime(FSI_HFINR, FSI_HDEBUTR, units = "mins"))
           if_else(!is.na(d) & d > 0 & d < 24 * 60, round(d), NA_real_)
         }) |>
-      select(POSE_ID, all_of(cols_bloc))
+      select(POSE_ID, FSI_ID_RETENU, ACTE_BLOC, TYPE_INTERVENTION_BLOC, TYPE_DISPOSITIF_BLOC, SEPTICITE_BLOC,
+             REPRISE_BLOC, IMC_BLOC, DUREE_BLOC_MIN, ECART_POSE_BLOC)
+
+    art_resume <- if (!is.null(bloc_a) && nrow(bloc_a)) bloc_a |>
+      group_by(FSI_ID_RETENU = FSI_ID) |>
+      summarise(
+        REFERENCE_BLOC = na_if(paste(unique(na.omit(CATEGORIE_ARTICLE[ROLE == "Dispositif"])), collapse = " / "), ""),
+        NB_DISPOSITIF_BLOC = sum(ARTL_QTE[ROLE == "Dispositif"]),
+        LOT_BLOC = na_if(paste(unique(na.omit(ARTL_NUMLOT[ROLE == "Dispositif"])), collapse = ", "), ""),
+        DM_ASSOCIE_BLOC = na_if(paste(unique(na.omit(CATEGORIE_ARTICLE[ROLE == "Boitier"])), collapse = " / "), ""),
+        BOITIERS_BLOC = na_if(paste(unique(na.omit(ART_LIBELLE[ROLE == "Boitier"])), collapse = " / "), ""),
+        NB_SONDES_BLOC = sum(ARTL_QTE[ROLE == "Sonde"]),
+        NB_ARTICLES_BLOC = n(),
+        TOUS_ARTICLES_AVEC_LOT_BLOC = all(!is.na(ARTL_NUMLOT) | !is.na(ARTL_NUMSER)),
+        .groups = "drop") else NULL
+    if (!is.null(art_resume)) bp <- bp |> left_join(art_resume, by = "FSI_ID_RETENU")
     poses <- poses |> left_join(bp, by = "POSE_ID")
+    for (c in setdiff(cols_bloc, names(poses))) poses[[c]] <- NA
   } else {
-    for (c in cols_bloc) poses[[c]] <- if (c %in% c("IMC_BLOC", "DUREE_BLOC_MIN", "REPRISE_BLOC")) NA_real_ else
-      if (c == "ECART_POSE_BLOC") NA_integer_ else NA_character_
+    for (c in cols_bloc) poses[[c]] <- NA
   }
+  poses <- poses |> mutate(across(any_of(c("IMC_BLOC", "DUREE_BLOC_MIN", "REPRISE_BLOC", "NB_DISPOSITIF_BLOC",
+                                           "NB_SONDES_BLOC", "NB_ARTICLES_BLOC")), as.numeric),
+                           across(any_of(c("ECART_POSE_BLOC")), as.integer),
+                           across(any_of(c("TOUS_ARTICLES_AVEC_LOT_BLOC")), as.logical),
+                           across(any_of(setdiff(cols_bloc, c("IMC_BLOC", "DUREE_BLOC_MIN", "REPRISE_BLOC", "NB_DISPOSITIF_BLOC",
+                                                             "NB_SONDES_BLOC", "NB_ARTICLES_BLOC", "ECART_POSE_BLOC",
+                                                             "TOUS_ARTICLES_AVEC_LOT_BLOC"))), as.character))
 
   # -------------------------------------------------------------------
   # 7. RSS contenant la pose (GHM, DP, DR) et UF au moment de la pose
@@ -377,18 +437,22 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   poses <- poses |>
     mutate(
       STATUT_POSE = case_when(
-        is.na(DATE_POSE) & !SOURCE_LPP & !SOURCE_CRO ~ "Sejour sans pose reperee",
+        is.na(DATE_POSE) & !SOURCE_LPP & !SOURCE_CRO & !SOURCE_BLOC ~ "Sejour sans pose reperee",
         SOURCE_LPP & SOURCE_CRO                      ~ "LPP + CRO",
         SOURCE_LPP                                   ~ "LPP sans CRO mentionnant le dispositif",
         SOURCE_CRO                                   ~ "CRO sans LPP",
+        SOURCE_BLOC                                  ~ "Bloc seul (ni LPP ni CRO)",
         TRUE                                         ~ "Indetermine"),
-      SOURCES_POSE = str_remove(paste0(if_else(SOURCE_LPP, "LPP+", ""), if_else(SOURCE_CRO, "CRO+", ""),
+      TRACE_BLOC = case_when(SOURCE_BLOC ~ "Trace au bloc", is.na(DATE_POSE) ~ NA_character_,
+                             TRUE ~ "Non trace au bloc"),
+      SOURCES_POSE = str_remove(paste0(if_else(SOURCE_BLOC, "BLOC+", ""), if_else(SOURCE_LPP, "LPP+", ""), if_else(SOURCE_CRO, "CRO+", ""),
                                        if_else(ENTREE_LISTE %in% TRUE, "LISTE+", "")), "\\+$")
     ) |>
-    relocate(POSE_ID, IPP, IEP, DATE_POSE, STATUT_POSE, SOURCES_POSE, AGE_POSE, CLASSE_AGE, SEXE,
+    relocate(POSE_ID, IPP, IEP, DATE_POSE, STATUT_POSE, TRACE_BLOC, SOURCES_POSE, AGE_POSE, CLASSE_AGE, SEXE,
              GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, LIBELLE_ACTE_PRINCIPAL, MOTIF_CATEGORIE,
              LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT, TYPE_INTERVENTION_POSE, SOURCE_TYPE_INTERVENTION,
-             ACTE_BLOC, TYPE_DISPOSITIF_BLOC, TYPE_INTERVENTION_CRO, ACTE_CRO,
+             ACTE_BLOC, REFERENCE_BLOC, NB_DISPOSITIF_BLOC, LOT_BLOC, DM_ASSOCIE_BLOC, NB_SONDES_BLOC,
+             TYPE_DISPOSITIF_BLOC, TYPE_INTERVENTION_CRO, ACTE_CRO,
              AUTRES_DMI_LPP, AUTRES_DMI_CRO, ANTIBIOTIQUES_CRO, TEMPS_SCOPIE) |>
     arrange(IEP, DATE_POSE)
 

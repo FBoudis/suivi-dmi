@@ -1,13 +1,27 @@
 {
   "dispositif": {
     "nom": "TYRX",
-    "codes_lpp": ["3412370"],
-    "codes_produit": ["CMRM6133INT", "CMRM6122INT"],
-    "mots_cles": ["tyrx", "tyr-x"],
+    "codes_lpp": [
+      "3412370"
+    ],
+    "codes_produit": [
+      "CMRM6133INT",
+      "CMRM6122INT"
+    ],
+    "mots_cles": [
+      "tyrx",
+      "tyr-x"
+    ],
     "tolerance_orthographe": 1,
     "recherche_approchee": true,
-    "lots_suivis": ["R220525"],
-    "marqueurs_ligne": ["treillis.*antibact", "envelop.*antibact", "envelop.*antibio"],
+    "lots_suivis": [
+      "R220525"
+    ],
+    "marqueurs_ligne": [
+      "treillis.*antibact",
+      "envelop.*antibact",
+      "envelop.*antibio"
+    ],
     "regex_lot": "R\\d{6}",
     "regex_code_produit": "\\b[A-Z]{2,6}\\d[A-Z0-9]{2,}\\b"
   },
@@ -28,37 +42,165 @@
     "dedoublonner_lpp": true
   },
   "motifs": [
-    {"categorie": "Primo-implantation",            "regex": "primo|premiere implantation|implantation initiale|mise en place d (un|une)"},
-    {"categorie": "Changement de boitier / usure", "regex": "changement (de|du) boitier|remplacement (de|du) boitier|usure|fin de vie|epuisement|\\beri\\b"},
-    {"categorie": "Infection / complication",      "regex": "infect|exteriorisation|endocardite|erosion|hematome|deplacement de sonde|dysfonction de sonde"},
-    {"categorie": "Upgrade / resynchronisation",   "regex": "upgrade|resynchronis|\\bcrt\\b|triple chambre|ajout (d une|de) sonde"},
-    {"categorie": "Rythmique ventriculaire / DAI", "regex": "prevention (primaire|secondaire)|tachycardie ventriculaire|fibrillation ventriculaire|mort subite"},
-    {"categorie": "Bradycardie / conduction",      "regex": "\\bbav\\b|bloc auriculo|dysfonction sinusale|bradycardie|maladie de l oreillette"}
+    {
+      "categorie": "Primo-implantation",
+      "regex": "primo|premiere implantation|implantation initiale|mise en place d (un|une)"
+    },
+    {
+      "categorie": "Changement de boitier / usure",
+      "regex": "changement (de|du) boitier|remplacement (de|du) boitier|usure|fin de vie|epuisement|\\beri\\b"
+    },
+    {
+      "categorie": "Infection / complication",
+      "regex": "infect|exteriorisation|endocardite|erosion|hematome|deplacement de sonde|dysfonction de sonde"
+    },
+    {
+      "categorie": "Upgrade / resynchronisation",
+      "regex": "upgrade|resynchronis|\\bcrt\\b|triple chambre|ajout (d une|de) sonde"
+    },
+    {
+      "categorie": "Rythmique ventriculaire / DAI",
+      "regex": "prevention (primaire|secondaire)|tachycardie ventriculaire|fibrillation ventriculaire|mort subite"
+    },
+    {
+      "categorie": "Bradycardie / conduction",
+      "regex": "\\bbav\\b|bloc auriculo|dysfonction sinusale|bradycardie|maladie de l oreillette"
+    }
   ],
   "types_intervention": [
-    {"categorie": "Primo-implantation",         "regex": "primo|implantation|\\bpose\\b|mise en place"},
-    {"categorie": "Changement de boitier",      "regex": "changement|remplacement|usure"},
-    {"categorie": "Upgrade / ajout de sonde",   "regex": "upgrade|ajout|resynchronis|\\bcrt\\b|triple chambre"},
-    {"categorie": "Reprise / revision de loge", "regex": "reprise|revision|repositionnement|reintervention|\\bloge\\b"},
-    {"categorie": "Extraction / explantation",  "regex": "extraction|explant|ablation"}
+    {
+      "categorie": "Primo-implantation",
+      "regex": "primo|implantation|\\bpose\\b|mise en place"
+    },
+    {
+      "categorie": "Changement de boitier",
+      "regex": "changement|remplacement|usure"
+    },
+    {
+      "categorie": "Upgrade / ajout de sonde",
+      "regex": "upgrade|ajout|resynchronis|\\bcrt\\b|triple chambre"
+    },
+    {
+      "categorie": "Reprise / revision de loge",
+      "regex": "reprise|revision|repositionnement|reintervention|\\bloge\\b"
+    },
+    {
+      "categorie": "Extraction / explantation",
+      "regex": "extraction|explant|ablation"
+    }
   ],
   "types_dispositif": [
-    {"categorie": "Stimulateur double chambre",   "regex": "(pace|pm|stimulateur) double"},
-    {"categorie": "Stimulateur simple chambre",   "regex": "(pace|pm|stimulateur) simple"},
-    {"categorie": "Stimulateur sans sonde",       "regex": "sans sonde|capsule|micra"},
-    {"categorie": "Stimulation branche gauche",   "regex": "branche gauche"},
-    {"categorie": "Defibrillateur sous-cutane",   "regex": "\\b(def|dai)\\b sous cutane"},
-    {"categorie": "Defibrillateur endocavitaire", "regex": "\\b(def|dai)\\b(?!.*sous cutane)|defibrillateur"},
-    {"categorie": "Resynchronisation (CRT)",      "regex": "\\bbiv\\b|triple|resynchro|\\bcrt"},
-    {"categorie": "Moniteur implantable",         "regex": "reveal|holter implantable|moniteur"}
+    {
+      "categorie": "Stimulateur double chambre",
+      "regex": "(pace|pm|stimulateur) double"
+    },
+    {
+      "categorie": "Stimulateur simple chambre",
+      "regex": "(pace|pm|stimulateur) simple"
+    },
+    {
+      "categorie": "Stimulateur sans sonde",
+      "regex": "sans sonde|capsule|micra"
+    },
+    {
+      "categorie": "Stimulation branche gauche",
+      "regex": "branche gauche"
+    },
+    {
+      "categorie": "Defibrillateur sous-cutane",
+      "regex": "\\b(def|dai)\\b sous cutane"
+    },
+    {
+      "categorie": "Defibrillateur endocavitaire",
+      "regex": "\\b(def|dai)\\b(?!.*sous cutane)|defibrillateur"
+    },
+    {
+      "categorie": "Resynchronisation (CRT)",
+      "regex": "\\bbiv\\b|triple|resynchro|\\bcrt"
+    },
+    {
+      "categorie": "Moniteur implantable",
+      "regex": "reveal|holter implantable|moniteur"
+    }
   ],
-  "bloc": {"actif": false, "secteurs": ["RYTHMOLOGIE"]},
-  "antibiotiques": ["cefazoline", "cefuroxime", "vancomycine", "clindamycine", "teicoplanine",
-                    "daptomycine", "gentamicine", "amoxicilline", "rifampicine"],
+  "bloc": {
+    "actif": false,
+    "secteurs": [
+      "RYTHMOLOGIE"
+    ],
+    "regex_article": "TYRX|TREILLIS.*ANTIBAC",
+    "regex_sonde": "\\bsonde\\b|electrode",
+    "references": [
+      {
+        "categorie": "Enveloppe antibac TYRX grande taille 7,4 x 8,5 cm cm réf CMRM6133INT",
+        "regex": "cmrm6133|treillis large|7 4 ?cm"
+      },
+      {
+        "categorie": "Enveloppe antibac TYRX taille moyenne 6,3 x 6,9 cm réf CMRM6122INT",
+        "regex": "cmrm6122|treillis moyen|6 3 ?cm"
+      }
+    ],
+    "dm_associe": [
+      {
+        "categorie": "Stimulateur simple chambre",
+        "regex": "^(?!.*micra).*\\b(pm|stimulateur)\\b.*\\b(sple|simple) ch"
+      },
+      {
+        "categorie": "Stimulateur double chambre",
+        "regex": "\\b(pm|stimulateur)\\b.*\\b(dble|double) ch"
+      },
+      {
+        "categorie": "Stimulateur triple chambre",
+        "regex": "\\b(pm|stimulateur)\\b.*\\btriple ch|crt ?p\\b"
+      },
+      {
+        "categorie": "Défibrillateur simple chambre",
+        "regex": "\\b(def|dai)\\b.*\\b(sple|simple) ch"
+      },
+      {
+        "categorie": "Défibrillateur double chambre",
+        "regex": "\\b(def|dai)\\b.*\\b(dble|double) ch"
+      },
+      {
+        "categorie": "Défibrillateur triple chambre",
+        "regex": "\\b(def|dai)\\b.*\\btriple ch|crt ?d\\b"
+      },
+      {
+        "categorie": "Défibrillateur SC",
+        "regex": "\\b(def|dai)\\b.*\\bss cut\\b|s icd"
+      },
+      {
+        "categorie": "STIM autre",
+        "regex": "micra|sans sonde|capsule"
+      }
+    ]
+  },
+  "antibiotiques": [
+    "cefazoline",
+    "cefuroxime",
+    "vancomycine",
+    "clindamycine",
+    "teicoplanine",
+    "daptomycine",
+    "gentamicine",
+    "amoxicilline",
+    "rifampicine"
+  ],
   "technique": {
     "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
     "dossier_sortie": "../03_LIVRABLES/moteur",
-    "connexions": {"eds": "eds", "cora": "cora", "bloc": null},
+    "connexions": {
+      "eds": "eds",
+      "cora": "cora",
+      "bloc": {
+        "fonction": "getOracleConnectionCustom",
+        "arguments": [
+          "eds",
+          "env:HMBLOC_USER",
+          "env:HMBLOC_MDP"
+        ]
+      }
+    },
     "chunk_documents": 50,
     "workers": 1
   }

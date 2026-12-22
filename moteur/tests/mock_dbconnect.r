@@ -117,6 +117,19 @@ mock$hmbloc_interventions <- tibble::tibble(
   FSI_ACTE = c("CHANGEMENT BOITIER DEF", "EEP", "IMPLANTATION PACE DOUBLE"),
   FSI_SEPTICITE = c("1", "1", "1"), FSI_REPRISE = 0, FSI_POIDS = c(80, 80, 60), FSI_TAILLE = c(175, 175, 160))
 
+mock$hmbloc_articles <- tibble::tibble(
+  FSI_ID   = c("B1", "B1", "B3", "B3", "B3", "B3"),
+  ARTL_OID = paste0("A", 1:6),
+  ART_ID   = c("81414", "90001", "81864", "90002", "90003", "90003"),
+  ART_LIBELLE = c("#TREILLIS LARGE ANTIBACT ABSORB TYRX CMRM6133INT*", "=DEF. TRIPLE CH GALLANT DF4 CDHFA500Q*",
+                  "#TREILLIS MOYEN ANTIBACT ABSORB TYRX CMRM6122INT*", "#PM DBLE CH FA ALIZEA IS1 DR TPM020C*",
+                  "#SONDE PM IRM SOLIA S53 377177*", "#SONDE PM IRM SOLIA S53 377177*"),
+  ART_FABLIB = "FICTIF",
+  ARTL_NUMLOT = c("R220525", "L-BOIT-1", "R990001", "L-BOIT-2", "L-SON-1", NA),
+  ARTL_NUMSER = c(NA, "SER1", NA, "SER2", "SER3", "SER4"),
+  ARTL_QTE = 1)
+getOracleConnectionCustom <- function(base, utilisateur, mdp) paste0("custom_", base)
+
 # Le moteur lit les CRO en deux requêtes (métadonnées puis CLOB)
 mock$eds_documents_meta  <- dplyr::select(mock$eds_documents, -TEXTE, -TEXTE_AFFICHAGE)
 mock$eds_documents_texte <- dplyr::select(mock$eds_documents, ID_ENTREPOT, TEXTE, TEXTE_AFFICHAGE)

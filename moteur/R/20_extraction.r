@@ -159,19 +159,47 @@ lire_document_morceaux <- function(id, con_eds) {
 # Bloc (HMBloc) : interventions de la période et des secteurs configurés, une seule requête
 # ---------------------------------------------------------------------
 extraire_bloc <- function(con_bloc, cfg) {
-  sql <- charger_sql("hmbloc_interventions",
-                     ":DATE_DEBUT:" = sql_date(as.Date(cfg$perimetre$date_debut) - cfg$regles$tolerance_jours),
-                     ":DATE_FIN:"   = sql_date(as.Date(cfg$perimetre$date_fin) + cfg$regles$tolerance_jours),
-                     ":SECTEURS:"   = paste(sql_str(cfg$bloc$secteurs), collapse = ", "))
-  b <- requete(con_bloc, sql)
-  b <- assurer_colonnes(b, list(IEP = NA_character_, FSI_ID = NA_character_, FSI_DATEDEBUT = as.POSIXct(NA),
+  scal <- list(":DATE_DEBUT:"    = sql_date(as.Date(cfg$perimetre$date_debut) - cfg$regles$tolerance_jours),
+               ":DATE_FIN:"      = sql_date(as.Date(cfg$perimetre$date_fin) + cfg$regles$tolerance_jours),
+               ":SECTEURS:"      = paste(sql_str(cfg$bloc$secteurs), collapse = ", "),
+               ":REGEX_ARTICLE:" = sql_str(toupper(cfg$bloc$regex_article)))
+  interv <- requete(con_bloc, do.call(charger_sql, c(list("hmbloc_interventions"), scal)))
+  interv <- assurer_colonnes(interv, list(IEP = NA_character_, FSI_ID = NA_character_, FSI_DATEDEBUT = as.POSIXct(NA),
                                 FSI_HDEBUTR = as.POSIXct(NA), FSI_HFINR = as.POSIXct(NA), FSI_SECTEURLIB = NA_character_,
                                 FSI_ACTE = NA_character_, FSI_SEPTICITE = NA_character_, FSI_REPRISE = NA_real_,
                                 FSI_POIDS = NA_real_, FSI_TAILLE = NA_real_)) |>
     mutate(across(c(IEP, FSI_ID, FSI_SECTEURLIB, FSI_ACTE, FSI_SEPTICITE), as.character),
            FSI_DATEDEBUT = en_date(FSI_DATEDEBUT),
            across(c(FSI_HDEBUTR, FSI_HFINR), en_datetime),
-           across(c(FSI_REPRISE, FSI_POIDS, FSI_TAILLE), \(x) suppressWarnings(as.numeric(x))))
-  log_msg("Bloc (HMBloc) : ", nrow(b), " interventions (", paste(cfg$bloc$secteurs, collapse = ", "), ")")
-  b
+           across(c(FSI_REPRISE, FSI_POIDS, FSI_TAILLE), \(x) suppressWarnings(as.numeric(x)))) |>
+    distinct(FSI_ID, .keep_all = TRUE)
+
+  art <- requete(con_bloc, do.call(charger_sql, c(list("hmbloc_articles"), scal[c(":DATE_DEBUT:", ":DATE_FIN:", ":REGEX_ARTICLE:")])))
+  art <- assurer_colonnes(art, list(FSI_ID = NA_character_, ARTL_OID = NA_character_, ART_ID = NA_character_,
+                                    ART_LIBELLE = NA_character_, ART_FABLIB = NA_character_, ARTL_NUMLOT = NA_character_,
+                                    ARTL_NUMSER = NA_character_, ARTL_QTE = NA_real_)) |>
+    mutate(across(c(FSI_ID, ARTL_OID, ART_ID, ART_LIBELLE, ART_FABLIB, ARTL_NUMLOT, ARTL_NUMSER), as.character),
+           ARTL_QTE = coalesce(suppressWarnings(as.numeric(ARTL_QTE)), 1)) |>
+    distinct(ARTL_OID, .keep_all = TRUE)
+  art <- classer_articles(art, cfg)
+
+  log_msg("Bloc (HMBloc) : ", nrow(interv), " interventions (", paste(cfg$bloc$secteurs, collapse = ", "),
+          " + tracees), ", n_distinct(art$FSI_ID[art$ROLE == "Dispositif"]), " avec le dispositif trace, ",
+          nrow(art), " articles")
+  list(interventions = interv, articles = art)
+}
+
+# Rôle de chaque article tracé : dispositif suivi, boîtier (catégorie de la grille), sonde, autre.
+classer_articles <- function(art, cfg) {
+  if (!nrow(art)) return(art |> mutate(ROLE = character(0), CATEGORIE_ARTICLE = character(0)))
+  k <- norm_cle(art$ART_LIBELLE)
+  cible <- str_detect(toupper(coalesce(art$ART_LIBELLE, "")), regex(cfg$bloc$regex_article))
+  sonde <- str_detect(k, regex(cfg$bloc$regex_sonde %||% "\\bsonde\\b|electrode"))
+  cat_boitier <- vapply(k, \(x) categoriser_motif(x, cfg$bloc$dm_associe), character(1))
+  cat_ref     <- vapply(k, \(x) categoriser_motif(x, cfg$bloc$references), character(1))
+  art |> mutate(
+    ROLE = case_when(cible ~ "Dispositif", sonde ~ "Sonde",
+                     !cat_boitier %in% c(NA, "Non categorise") ~ "Boitier", TRUE ~ "Autre"),
+    CATEGORIE_ARTICLE = case_when(ROLE == "Dispositif" ~ unname(cat_ref),
+                                  ROLE == "Boitier" ~ unname(cat_boitier), TRUE ~ NA_character_))
 }

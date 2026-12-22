@@ -89,7 +89,21 @@ run_extraction <- function(chemin_config) {
   e_iep <- entree_iep(cfg)
   e_lpp <- entree_lpp(cora, cfg)
   e_cro <- entree_cro(eds, cfg)
-  inclusion <- consolider_inclusion(e_iep, e_lpp, select(e_cro, IEP, SOURCE))
+  # Bloc (HMBloc), source n° 1 quand elle est activée : interventions où le dispositif a été tracé
+  bloc <- NULL; e_bloc <- NULL
+  if (isTRUE(cfg$bloc$actif)) {
+    bloc <- tryCatch({ ouvrir_connexion("bloc"); extraire_bloc("bloc", cfg) },
+                     error = function(e) { log_msg("Bloc (HMBloc) indisponible, source ignoree : ", conditionMessage(e)); NULL })
+    if (!is.null(bloc)) {
+      fsi_disp <- unique(bloc$articles$FSI_ID[bloc$articles$ROLE == "Dispositif"])
+      e_bloc <- bloc$interventions |>
+        filter(FSI_ID %in% fsi_disp, FSI_DATEDEBUT >= as.Date(cfg$perimetre$date_debut),
+               FSI_DATEDEBUT <= as.Date(cfg$perimetre$date_fin), !is.na(IEP)) |>
+        distinct(IEP) |> mutate(SOURCE = "BLOC")
+      log_msg("Entree BLOC (tracabilite HMBloc) : ", nrow(e_bloc), " sejours")
+    }
+  }
+  inclusion <- consolider_inclusion(e_iep, e_lpp, select(e_cro, IEP, SOURCE), e_bloc)
   log_msg("Population : ", nrow(inclusion), " sejours (", paste(names(table(inclusion$SOURCES_INCLUSION)),
           table(inclusion$SOURCES_INCLUSION), sep = " = ", collapse = ", "), ")")
   if (nrow(inclusion) == 0) {
@@ -128,13 +142,6 @@ run_extraction <- function(chemin_config) {
   log_msg("CORA : ", n_distinct(sejours$IEP), " sejours, ", nrow(lpp), " lignes LPP, ",
           nrow(interventions), " interventions, ", nrow(actes), " actes CCAM")
 
-  # Bloc (HMBloc), optionnel : une requête sur la période et les secteurs, rapprochée des poses dans R
-  bloc <- NULL
-  if (isTRUE(cfg$bloc$actif)) {
-    etape("Bloc (HMBloc)", 50)
-    bloc <- tryCatch({ ouvrir_connexion("bloc"); extraire_bloc("bloc", cfg) },
-                     error = function(e) { log_msg("Bloc (HMBloc) indisponible, etape ignoree : ", conditionMessage(e)); NULL })
-  }
 
   # -------------------------------------------------------------------
   # EDS : CRO

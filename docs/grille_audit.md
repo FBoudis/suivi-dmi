@@ -71,10 +71,18 @@ Niveaux : **P** = prérempli (source structurée), **R** = proposé avec preuve 
 | 19 | Remise de la carte d'implant | carte + document / document / carte scannée / aucun | Recherche dans les documents | | R (à construire) |
 | 20 | Conformité globale | oui / non | Synthèse | | calculé |
 
-## Points à trancher
+## Décisions du 22/12/2026
 
-1. Faire de la traçabilité HMBloc une **troisième porte d'entrée** (interventions avec article TYRX), ou seulement une source d'enrichissement des poses CRO / LPP.
-2. Règle d'indication (question 9) : `FSI_ACTE` seul, ou `FSI_ACTE` confirmé par les articles posés (boîtier seul = remplacement ; boîtier + sondes = primo-implantation ; sonde ajoutée = upgrade ; ni boîtier ni sonde = révision).
-3. Correspondance libellé du boîtier vers les catégories de la grille (question 6), à valider sur la liste réelle des articles.
-4. Ajout des **DAS** (questions 13, 14, 16) et choix de la liste de codes (Elixhauser ou liste de la grille).
-5. Validation sur les séjours de l'onglet « Patients » de la grille remplie à la main (mesure de la fiabilité).
+1. **HMBloc est la source n° 1** (traçabilité structurée, lot à 100 %). Les CRO du bloc sont vraisemblablement générés
+   à partir de HMBloc : ils ne sont donc pas un contrôle indépendant pour le lot. Le LPP reste le contrôle de facturation ;
+   une pose vue par le LPP ou le CRO mais absente de HMBloc est un constat (« non tracée au bloc »).
+2. **Indication (question 9)** : l'intervention programmée (`FSI_ACTE`) donne la réponse ; les articles posés pendant
+   l'intervention servent à la vérifier (ex. programmé « changement de boîtier » mais sonde posée : à vérifier).
+3. **Diagnostics (questions 13, 14, 16)** : une liste de diagnostics configurable (libellé + codes CIM-10), importable
+   ou sélectionnable dans l'application ; plus un score d'Elixhauser par grandes catégories (correspondance publiée).
+4. Connexion HMBloc : `getOracleConnectionCustom("eds", user, mdp)`, identifiants lus dans `.Renviron`.
+
+## Points encore ouverts
+
+1. Liste de codes CIM-10 des diagnostics de la grille, à valider.
+2. Validation sur les séjours de l'onglet « Patients » de la grille remplie à la main.

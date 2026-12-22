@@ -130,7 +130,9 @@ config_defaut <- function() {
     types_intervention = data.frame(categorie = character(0), regex = character(0)),
     types_dispositif   = data.frame(categorie = character(0), regex = character(0)),
     # Bloc (HMBloc) : source optionnelle, connexion technique.connexions$bloc
-    bloc = list(actif = FALSE, secteurs = character(0)),
+    bloc = list(actif = FALSE, secteurs = character(0), regex_article = "", regex_sonde = "\\bsonde\\b|electrode",
+                dm_associe = data.frame(categorie = character(0), regex = character(0)),
+                references = data.frame(categorie = character(0), regex = character(0))),
     antibiotiques = character(0),
     rubriques_cro = NULL,
     technique = list(
@@ -150,12 +152,21 @@ lire_config <- function(chemin) {
   motifs <- brut$motifs; rubriques <- brut$rubriques_cro; types <- brut$types_intervention
   types_dispo <- brut$types_dispositif
   brut$motifs <- NULL; brut$rubriques_cro <- NULL; brut$types_intervention <- NULL; brut$types_dispositif <- NULL
+  bloc_dm <- brut$bloc$dm_associe; bloc_ref <- brut$bloc$references
+  if (!is.null(brut$bloc)) { brut$bloc$dm_associe <- NULL; brut$bloc$references <- NULL }
   cfg  <- utils::modifyList(config_defaut(), brut)
   cfg$motifs <- motifs
   cfg$types_intervention <- if (length(types)) as.data.frame(types) else config_defaut()$types_intervention
   cfg$types_dispositif <- if (length(types_dispo)) as.data.frame(types_dispo) else config_defaut()$types_dispositif
   cfg$bloc$actif    <- isTRUE(cfg$bloc$actif)
   cfg$bloc$secteurs <- str_trim(as.character(unlist(cfg$bloc$secteurs)))
+  tab <- function(x) if (is.data.frame(x)) x else if (length(x)) as.data.frame(do.call(rbind, lapply(x, as.data.frame))) else
+    data.frame(categorie = character(0), regex = character(0))
+  cfg$bloc$dm_associe <- tab(bloc_dm)
+  cfg$bloc$references <- tab(bloc_ref)
+  cfg$bloc$regex_article <- as.character(cfg$bloc$regex_article %||% "")
+  if (cfg$bloc$actif && !nzchar(cfg$bloc$regex_article))
+    stop("bloc.actif = true demande bloc.regex_article (libelle des articles du dispositif).", call. = FALSE)
   if (cfg$bloc$actif && (is.null(cfg$technique$connexions$bloc) || !length(cfg$bloc$secteurs)))
     stop("bloc.actif = true demande technique.connexions.bloc et au moins un secteur (bloc.secteurs).", call. = FALSE)
   cfg$antibiotiques <- str_trim(as.character(unlist(cfg$antibiotiques)))
@@ -255,8 +266,21 @@ TAILLE_LISTE_SQL <- 900
 # Connexions : le moteur les désigne par leur nom ("eds", "cora") et les garde dans .moteur$cons,
 # pour pouvoir rouvrir une connexion cassée (après une « Violation de protocole », la connexion JDBC
 # ne répond plus et toutes les requêtes suivantes échouent).
+# Une connexion est soit un nom pour getOracleConnection() (« cora », « eds »), soit une fonction et ses arguments :
+#   {"fonction": "getOracleConnectionCustom", "arguments": ["eds", "env:HMBLOC_USER", "env:HMBLOC_MDP"]}
+# Un argument « env:NOM » est lu dans la variable d'environnement NOM (.Renviron) : aucun identifiant ni mot de
+# passe dans la configuration ou dans le dépôt.
 ouvrir_connexion <- function(cle) {
-  .moteur$cons[[cle]] <- getOracleConnection(.moteur$noms_con[[cle]])
+  def <- .moteur$noms_con[[cle]]
+  .moteur$cons[[cle]] <- if (is.list(def)) {
+    args <- lapply(unlist(def$arguments), \(a) {
+      if (!startsWith(a, "env:")) return(a)
+      v <- Sys.getenv(sub("^env:", "", a))
+      if (!nzchar(v)) stop("Variable d'environnement ", sub("^env:", "", a), " absente (a definir dans .Renviron)", call. = FALSE)
+      v
+    })
+    do.call(get(def$fonction, mode = "function"), args)
+  } else getOracleConnection(def)
   invisible(.moteur$cons[[cle]])
 }
 # Après une erreur JDBC, rJava garde l'exception Java en attente : le prochain appel Java (même le

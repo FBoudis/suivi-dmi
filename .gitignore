@@ -26,3 +26,4 @@ venv/
 # Divers
 .DS_Store
 Thumbs.db
+.Renviron

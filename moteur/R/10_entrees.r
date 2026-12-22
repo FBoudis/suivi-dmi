@@ -70,6 +70,7 @@ consolider_inclusion <- function(...) {
       ENTREE_LISTE = any(SOURCE == "LISTE"),
       ENTREE_LPP   = any(SOURCE == "LPP"),
       ENTREE_CRO   = any(SOURCE == "CRO"),
+      ENTREE_BLOC  = any(SOURCE == "BLOC"),
       SOURCES_INCLUSION = paste(sort(unique(SOURCE)), collapse = "+"),
       .groups = "drop"
     )
