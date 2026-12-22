@@ -18,6 +18,7 @@ options(moteur.autoriser_faux_dbconnect = TRUE)
 sortie <- Sys.getenv("MOTEUR_TEST_SORTIE", file.path(tempdir(), "moteur_test"))
 cfg <- jsonlite::fromJSON(file.path(dossier_tests, "..", "config", "tyrx.json"), simplifyVector = FALSE)
 cfg$job_id <- "test"
+cfg$perimetre$date_debut <- "2023-01-01"; cfg$perimetre$date_fin <- "2026-12-31"   # donnees fictives 2024-2025
 cfg$entree$iep <- list("900001", "900099")
 cfg$bloc$actif <- TRUE
 Sys.setenv(HMBLOC_USER = "fictif", HMBLOC_MDP = "fictif")   # connexion personnalisée lue dans l'environnement
