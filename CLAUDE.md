@@ -106,6 +106,11 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
          intervention programmée, actes (`actes_pose`), CRO annoté (`documents.HTML_ANNOTE` via `st.components.v1.html`) ;
       5. **qualité** : contrôles (`controles.parquet`), complétude, concordances.
       Lecture parquet avec pandas/pyarrow ; aucune donnée patient dans le dépôt ; chemin des sorties configurable.
+- [x] 22/12 : **maquette cliquable** `docs/maquette/index.html` (données fictives, à ouvrir dans un navigateur), en attente
+      de l'avis de Fabio. Décidé : paramétrage / dossiers / synthèse ; tous les documents du séjour ; réponses de l'auditeur
+      stockées à part des sorties du moteur (jamais écrasées). À décider : utilisateurs (choix de session ou compte CHU),
+      Streamlit ou page web servie par Python (sélection de texte et 3 volets difficiles en Streamlit).
+      Moteur à adapter : grille en configuration (codée en dur dans `60_grille.r`), extraction de tous les types de documents.
 - [ ] Classification des articles par famille du catalogue (après exploration)
 - [ ] DAS + liste de diagnostics (LED, plaie, facteurs de risque) + Elixhauser -> conformité 3
 - [ ] Relecture ciblée des documents du séjour (extraits)

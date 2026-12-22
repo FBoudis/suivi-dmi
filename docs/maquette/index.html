@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suivi DMI, maquette</title>
+<meta name="claude:search" content="Maquette cliquable d'un outil d'audit de dossiers de dispositifs implantables, sur données fictives. On paramètre un audit, on relit les documents du séjour à côté d'une grille préremplie, on surligne une phrase pour en faire une preuve, puis on consulte la synthèse et on exporte. Interface d'application à trois volets, papier blanc, bleu pétrole et jaune surligneur.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#e9ebe8,#101716);--paper:light-dark(#fff,#1a2321);--soft:light-dark(#f4f5f2,#212c2a);--ink:light-dark(#17211f,#e9eeeb);--mut:light-dark(#5a6663,#9fadA9);
+--line:light-dark(#d5d9d4,#33403d);--pet:light-dark(#0c4a50,#8fd0d2);--petbg:light-dark(#0c4a50,#0b3f45);--pets:light-dark(#dcebea,#1d3c3e);
+--hi:light-dark(#ffe25c,#ffe25c);--red:light-dark(#b3311b,#ff9c86);--reds:light-dark(#fbe3dc,#4a231b);--redf:light-dark(#d9593f,#d9593f);--amb:light-dark(#7a5200,#f0c36b);--ambs:light-dark(#fcefcf,#3f3214)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Hanken Grotesk",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+h1,h2,h3,p{margin:0}h1{font-size:30px;line-height:1.1;font-weight:600;letter-spacing:-.02em}h2{font-size:19px;font-weight:600;letter-spacing:-.01em}h3{font-size:15px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:inherit}
+:focus-visible{outline:2px solid var(--pet);outline-offset:2px}
+.mut{color:var(--mut)}.sm{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.btn{min-height:38px;padding:0 14px;border-radius:7px;border:1px solid var(--line);background:var(--paper);font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn:hover{border-color:var(--mut)}.btn.pri{background:var(--petbg);border-color:var(--petbg);color:#fff}.btn.pri:hover{filter:brightness(1.15)}.btn:disabled{opacity:.5;cursor:default}
+.btn.on{background:var(--ambs);color:var(--amb);border-color:currentColor}
+.lnk{color:var(--pet);font-weight:500;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+input:not([type=checkbox],[type=radio]),select,textarea{width:100%;min-height:40px;padding:7px 11px;border:1px solid var(--line);border-radius:7px;background:var(--paper);font-size:16px}
+textarea{resize:vertical}input[type=checkbox],input[type=radio]{accent-color:light-dark(#0c4a50,#8fd0d2);width:18px;height:18px;margin:0;flex:none}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* barre */
+header{background:var(--petbg);color:#fff;display:flex;align-items:center;gap:22px;padding:0 18px;height:54px;flex:none}
+header :focus-visible{outline-color:#fff}
+.logo{font-weight:700;letter-spacing:-.02em;font-size:17px;white-space:nowrap}
+.aud{display:flex;align-items:center;gap:8px;padding:5px 10px;border-radius:7px;background:#ffffff1c;max-width:330px;white-space:nowrap}
+.aud span{overflow:hidden;text-overflow:ellipsis}.aud:hover{background:#ffffff30}
+nav{display:flex;height:100%;gap:4px}nav a{color:#ffffffc8;text-decoration:none;display:flex;align-items:center;padding:0 12px;font-weight:500;border-bottom:3px solid transparent;border-top:3px solid transparent}
+nav a:hover{color:#fff}nav a[aria-current]{color:#fff;border-bottom-color:var(--hi)}
+.sp{flex:1}.who{display:flex;align-items:center;gap:9px;white-space:nowrap}
+.av{width:30px;height:30px;border-radius:50%;display:inline-grid;place-items:center;font-size:12px;font-weight:700;flex:none;color:#17211f}
+main{flex:1;min-height:0;overflow:auto}
+.wrap{max-width:1180px;margin:auto;padding:34px 24px 60px}
+.pop{position:fixed;z-index:30;background:var(--paper);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 34px #0003;padding:6px;width:290px;max-height:min(290px,60vh);overflow:auto}
+.pop button.it{display:flex;gap:10px;align-items:center;width:100%;padding:8px 10px;border-radius:6px;line-height:1.3}.pop .it:hover,.pop .it:focus-visible{background:var(--soft)}
+.pop p{padding:6px 10px}
+/* dossiers */
+.desk{display:grid;grid-template-columns:236px minmax(0,1fr) 404px;height:100%;gap:1px;background:var(--line)}
+.desk.min{grid-template-columns:0 minmax(0,1fr) 404px}.desk.min .list{visibility:hidden}
+.list,.grid{background:var(--paper);display:flex;flex-direction:column;min-height:0}
+.lh{padding:12px;border-bottom:1px solid var(--line);display:grid;gap:8px}.lh input,.lh select{min-height:36px;font-size:14px}
+.rows{overflow:auto;flex:1}
+.row{display:grid;grid-template-columns:1fr auto;gap:1px 8px;padding:10px 14px;width:100%;border-bottom:1px solid var(--line);line-height:1.35}
+.row:hover{background:var(--soft)}.row[aria-current]{background:var(--pets)}
+.row b{font-weight:600}.row .sm{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st{font-size:13px;font-weight:500;color:var(--mut);white-space:nowrap}.st.clos{color:var(--pet)}.st.disc{color:var(--amb)}
+.doc{background:var(--bg);display:flex;flex-direction:column;min-height:0}
+.dh{background:var(--paper);padding:12px 18px 0;border-bottom:1px solid var(--line)}
+.dt{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.dt h2 span{font-weight:400;color:var(--mut)}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:12px 0 0;margin-inline:-4px}
+.tab{flex:none;padding:7px 12px 9px;border-radius:8px 8px 0 0;border:1px solid transparent;border-bottom:0;line-height:1.3;position:relative}
+.tab:hover{background:var(--soft)}.tab[aria-selected=true]{background:var(--bg);border-color:var(--line)}
+.tab b{font-weight:600;display:block;font-size:14px}.hit{background:var(--hi);color:#2b2400;border-radius:9px;padding:0 6px;font-size:12px;font-weight:700;margin-left:6px;display:inline-block}
+.bar{display:flex;align-items:center;gap:10px;padding:8px 18px;font-size:14px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.bar .ic{width:32px;height:32px;display:grid;place-items:center;border-radius:6px;border:1px solid var(--line);background:var(--paper)}
+.sheet{overflow:auto;flex:1;padding:22px 18px 90px}
+.page{background:var(--paper);max-width:740px;margin:auto;padding:clamp(20px,5%,46px);box-shadow:0 1px 3px #0002;font:17px/1.65 "Source Serif 4",Georgia,serif}
+.page h3{font:600 17px/1.4 "Source Serif 4",Georgia,serif;margin:22px 0 4px;color:var(--pet)}.page p{margin-bottom:5px}
+.page .meta{font:14px/1.5 "Hanken Grotesk",sans-serif;color:var(--mut);border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}.page .meta b{display:block;font-size:21px;color:var(--ink);font-weight:600;letter-spacing:-.01em}
+.page ::selection{background:#ffe25caa}
+mark{color:inherit;background:none}mark.k{border-bottom:2px solid var(--redf);background:light-dark(#d9593f1c,#d9593f3a)}mark.k.cur{background:light-dark(#d9593f50,#d9593f99)}mark.e{background:var(--hi);color:#2b2400;cursor:pointer;padding-block:2px}
+.facts table{font:14px/1.45 "Hanken Grotesk",sans-serif}
+table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:500;color:var(--mut);font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+/* grille */
+.gh{padding:12px 16px;border-bottom:1px solid var(--line);display:grid;gap:9px}
+.prog{height:6px;border-radius:3px;background:var(--line);display:flex;overflow:hidden}.prog i{background:var(--pet)}
+.qs{overflow:auto;flex:1;padding-bottom:12px}
+.sec{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:16px 16px 6px}
+.vd{font-size:13px;font-weight:600;padding:1px 8px;border-radius:5px;background:var(--soft);color:var(--mut);white-space:nowrap}.vd.ok{background:var(--pets);color:var(--pet)}.vd.ko{background:var(--reds);color:var(--red)}
+.q{padding:8px 16px;border-top:1px solid transparent;border-bottom:1px solid var(--line);display:grid;grid-template-columns:22px minmax(0,1fr);gap:9px;width:100%;line-height:1.4}
+button.q:hover{background:var(--soft)}
+.q .lab{font-size:14px;color:var(--mut)}.q .val{font-weight:600}.q .val.none{font-weight:400;color:var(--mut)}
+.q.act{background:var(--soft);padding-block:14px;border-block:1px solid var(--pet)}
+.q.act .lab{font-size:16px;color:var(--ink);font-weight:600}
+.dot{width:20px;height:20px;border-radius:50%;border:1.5px dashed var(--mut);display:grid;place-items:center;margin-top:1px}.dot svg{width:13px;height:13px;stroke-width:2.6}
+.dot.prop{border-style:solid}.dot.prop::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--mut)}.dot.warn{border:0;color:var(--amb);background:var(--ambs)}.dot.done{border:0;background:var(--petbg);color:#fff}
+.src{font-size:13px;color:var(--mut);margin-top:2px}.warnb{font-size:14px;background:var(--ambs);color:var(--amb);padding:7px 10px;border-radius:6px;margin-top:9px}
+.opts{display:grid;gap:2px;margin:10px 0}.opts label{display:flex;gap:10px;align-items:center;padding:7px 9px;border-radius:6px;border:1px solid transparent;line-height:1.3;cursor:pointer}.opts label:hover{background:var(--paper)}.opts label:has(:checked){background:var(--paper);border-color:var(--pet)}.opts em{font-style:normal;margin-left:auto;font-size:13px;color:var(--mut)}
+.ev{background:var(--hi);color:#2b2400;padding:7px 10px;border-radius:4px;font-size:14px;margin-bottom:6px;display:flex;gap:8px}.ev button:first-child{flex:1}.ev small{display:block;font-size:13px;opacity:.8}
+.act .foot{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.gf{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:8px}.gf .pri{flex:1}
+kbd{font:12px "Hanken Grotesk",sans-serif;border:1px solid currentColor;border-radius:4px;padding:0 5px;opacity:.75}
+.seg{display:flex;gap:2px;background:var(--bg);padding:3px;border-radius:8px}.seg button{flex:1 0 auto;padding:6px 12px;border-radius:6px;text-align:center;font-weight:500;white-space:nowrap}.seg [aria-pressed=true]{background:var(--paper);box-shadow:0 1px 2px #0003}
+#pane{display:none;padding:8px 16px;background:var(--paper);border-bottom:1px solid var(--line)}
+/* accueil, réglages, synthèse */
+.top{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:24px}
+.panel{background:var(--paper);border-radius:10px;padding:22px 24px}
+.audit{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) auto auto;gap:22px;align-items:center;padding:20px 24px;background:var(--paper);width:100%;border-bottom:1px solid var(--line)}
+.audit:first-child{border-radius:10px 10px 0 0}.audit:last-child{border-radius:0 0 10px 10px;border:0}button.audit:hover{background:var(--soft)}
+.team{display:flex}.team .av{margin-left:-6px;border:2px solid var(--paper);width:32px;height:32px}
+.set{display:grid;grid-template-columns:200px minmax(0,1fr);gap:34px}
+.side{display:grid;gap:2px;align-content:start;position:sticky;top:20px}.side button{padding:9px 12px;border-radius:7px;font-weight:500}.side button:hover{background:var(--soft)}.side [aria-current]{background:var(--paper);color:var(--pet)}
+.f{display:grid;gap:18px 20px;grid-template-columns:1fr 1fr}.f>*{align-content:start}.f .w{grid-column:1/-1}.f label.l,.l{display:block;font-weight:600;margin-bottom:5px}.hint{font-size:13px;color:var(--mut);margin-top:4px}
+.chk{display:flex;gap:10px;padding:7px 0;align-items:flex-start}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:6px;border:1px solid var(--line);border-radius:7px;background:var(--paper)}.chip{background:var(--pets);border-radius:5px;padding:3px 4px 3px 9px;display:inline-flex;gap:4px;align-items:center;font-size:14px}.chip button{width:22px;height:22px;display:grid;place-items:center;border-radius:4px}.chip button:hover{background:var(--paper)}.chip svg{width:12px;height:12px}
+.chips input{flex:1 1 110px;width:auto;border:0!important;min-height:28px!important;padding:0 6px!important;font-size:15px!important}
+.gq{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:0;padding:0;overflow:hidden}.gl{border-right:1px solid var(--line);max-height:800px;overflow:auto}.gl button{display:block;width:100%;padding:10px 20px;border-bottom:1px solid var(--line);line-height:1.35}.gl button:hover{background:var(--soft)}.gl [aria-current]{background:var(--pets)}.gl h3{padding:14px 20px 6px;color:var(--mut);font-size:13px}.ge{padding:22px 24px;display:grid;gap:16px;align-content:start}
+.steps{display:grid;gap:0;margin:18px 0}.step{display:grid;grid-template-columns:24px 1fr auto;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);align-items:center}
+.find{background:var(--petbg);color:#fff;padding:34px 0 30px}.find .wrap{padding-block:0;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:44px;align-items:end}.find h1{font-size:clamp(28px,3.6vw,44px);line-height:1.06}.find p{color:#ffffffd0;margin-top:12px;max-width:56ch}
+.sq{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.sq button{aspect-ratio:1.5;border-radius:4px;background:#ffffff24;color:#fff;font-size:13px;font-weight:600;text-align:center}.sq .ok{background:#9ad5d4;color:#07302f}.sq .ko{background:#e8745b;color:#260a03}.sq button:hover{outline:2px solid #fff}
+.key{display:flex;gap:16px;font-size:13px;margin-top:10px;flex-wrap:wrap;color:#ffffffe0}.key i{width:11px;height:11px;border-radius:3px;display:inline-block;margin-right:6px;background:#ffffff24}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:22px}
+.cr{margin-top:16px}.cr div.t{display:flex;justify-content:space-between;gap:10px;margin-bottom:5px}.stk{display:flex;height:22px;border-radius:4px;overflow:hidden;background:var(--line);gap:2px}.stk i{font-style:normal;font-size:13px;font-weight:600;padding-left:7px;line-height:22px;overflow:hidden}.stk .ok{background:#5fb0b0;color:#06292b}.stk .ko{background:#e8745b;color:#260a03}
+.li{display:block;width:100%;padding:10px 0;border-bottom:1px solid var(--line)}button.li:hover b{text-decoration:underline}
+.big td{white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;font-size:14px}.big th{white-space:nowrap}.big tr:hover td{background:var(--soft)}.big td.p{color:var(--mut)}
+.ex{padding:11px 0;border-bottom:1px solid var(--line);display:block;width:100%}.ex q{font-family:"Source Serif 4",serif;font-size:16px;quotes:none}
+.tag{font-size:13px;background:var(--ambs);color:var(--amb);border-radius:4px;padding:0 6px;margin-left:6px}
+#toast{position:fixed;bottom:22px;left:50%;translate:-50% 0;background:light-dark(#17211f,#e9eeeb);color:light-dark(#fff,#17211f);padding:10px 16px;border-radius:8px;display:flex;gap:16px;z-index:50;width:max-content;max-width:92vw}#toast button{text-decoration:underline;font-weight:600}
+.fic{font-size:13px;color:#ffffffb8;white-space:nowrap}
+@media(max-width:1180px){.fic{display:none}.desk{grid-template-columns:200px minmax(0,1fr) 350px}.desk.min{grid-template-columns:0 minmax(0,1fr) 350px}}
+@media(max-width:1000px){header{flex-wrap:wrap;height:auto;gap:6px 14px;padding-top:9px}nav{order:9;width:100%;height:42px;margin-inline:-10px}.who .n{display:none}
+#pane{display:flex}.desk,.desk.min{display:block;height:calc(100% - 57px)}.desk>*{height:100%;visibility:visible!important}.desk:not([data-p=list]) .list,.desk:not([data-p=doc]) .doc,.desk:not([data-p=grid]) .grid{display:none}#fold{display:none}}
+@media(max-width:760px){.wrap{padding:22px 16px 60px}.set,.f,.two,.gq,.find .wrap{grid-template-columns:minmax(0,1fr);gap:20px}.gq{gap:0}.gl{max-height:260px;border-right:0;border-bottom:2px solid var(--line)}.side{position:static;display:flex;overflow-x:auto}.side button{flex:none}.audit{grid-template-columns:1fr auto;gap:12px}.panel{padding:18px 16px}nav a{padding:0 9px;font-size:14px}.aud{max-width:170px}.tab,.btn,.row{min-height:44px}}
+@media(prefers-reduced-motion:no-preference){.prog i{transition:width .25s}}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="#audits" style="color:#fff;text-decoration:none">Suivi DMI</a>
+  <button class="aud" id="audbtn" title="Changer d'audit"><span id="audname"></span><svg class="i"><path d="M5 7l4 4 4-4"/></svg></button>
+  <nav id="nav"></nav><span class="sp"></span><span class="fic">Maquette, données fictives</span>
+  <button class="who" id="whobtn" aria-label="Changer d'utilisateur"></button>
+</header>
+<main id="app"></main>
+<div class="pop" id="pop" hidden></div>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const h=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ic={ok:'M4 9.5l3.2 3.2L14 6',x:'M5 5l8 8M13 5l-8 8',up:'M5 11l4-4 4 4',dn:'M5 7l4 4 4-4',side:'M3 4h12v10H3zM7 4v10',warn:'M9 5v5M9 13v.1'};
+const I=n=>`<svg class="i" viewBox="0 0 18 18" aria-hidden="true"><path d="${ic[n]}"/></svg>`;
+const fd=d=>d.split('-').reverse().join('/');
+const plus=(d,n)=>{const t=new Date(d+'T12:00');t.setDate(t.getDate()+n);return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+/* ---------- données fictives ---------- */
+const USERS=[{id:'CR',n:'Camille Renaud',r:'Responsable d\'audit',c:'#ffd9a0'},{id:'NB',n:'Nadia Belkacem',r:'Auditrice',c:'#a9dcd9'},{id:'TL',n:'Thomas Lefort',r:'Auditeur',c:'#f3b8aa'}];
+const HORS='Autre indication, hors LPPR',IND=['Remplacement','Révision','Upgrade','Primo-implantation CRT-D',HORS];
+const BASE_Q=[
+{id:'ref',s:'La pose',l:'Référence de l\'enveloppe',o:['Moyenne, CMRM6122INT','Grande, CMRM6133INT','Sans précision de taille'],src:'Article tracé au bloc',k:['tyrx','enveloppe']},
+{id:'dm',s:'La pose',l:'Dispositif associé',o:['Stimulateur simple chambre','Stimulateur double chambre','Stimulateur triple chambre','Défibrillateur simple chambre','Défibrillateur double chambre','Défibrillateur triple chambre','Aucun'],src:'Boîtier tracé au bloc',k:['boitier','stimulateur','defibrillateur']},
+{id:'nb',s:'Facturation',l:'Nombre d\'enveloppes posées',o:['1','2'],src:'Articles tracés au bloc',k:['tyrx','enveloppe']},
+{id:'fact',s:'Facturation',l:'Une seule enveloppe facturée ?',o:['Oui','Non'],src:'Ligne LPP 3412370',k:['tyrx']},
+{id:'ind',s:'Indication',l:'Indication de la pose',o:IND,src:'Intervention programmée au bloc',k:['remplacement','changement','upgrade','reprise','usure','primo-implantation']},
+{id:'just',s:'Indication',l:'Justification si hors LPPR',o:null,src:'Aucune source structurée',k:['risque infectieux','reunion','justifi','immunodep']},
+{id:'led',s:'Contre-indications',l:'Lupus érythémateux disséminé',o:['Absent','Présent','Non mentionné'],src:'Diagnostics du séjour',k:['lupus','LED']},
+{id:'plaie',s:'Contre-indications',l:'Plaie contaminée ou infectée',o:['Absente','Présente','Non mentionnée'],src:'Septicité au bloc et diagnostics',k:['infect','inflammat','ecoulement','cicatrice','plaie']},
+{id:'risq',s:'Contre-indications',l:'Facteurs de risque d\'infection',o:['Avec facteur de risque','Sans facteur de risque','Non renseigné'],src:'Diagnostics du séjour',k:['diabet','insuffisance renale','anticoagul','cortico','denutri','immunodep']},
+{id:'trac',s:'Traçabilité',l:'Lot de l\'enveloppe dans le dossier',o:['Oui','Non'],src:'Lot bloc et compte rendu',k:['lot']},
+{id:'tous',s:'Traçabilité',l:'Traçabilité de tous les dispositifs',o:['Oui, pour tous','Non, il en manque au moins un'],src:'Articles tracés au bloc',k:['lot','sonde','boitier']},
+{id:'carte',s:'Traçabilité',l:'Remise de la carte d\'implant',o:['Carte et document','Document seul','Aucune trace'],src:'Aucune source structurée',k:['carte','implant','remis']}];
+const SECS=['La pose','Facturation','Indication','Contre-indications','Traçabilité'];
+const S1='Stimulateur simple chambre',S2='Stimulateur double chambre',S3='Stimulateur triple chambre',D1='Défibrillateur simple chambre',D2='Défibrillateur double chambre',D3='Défibrillateur triple chambre';
+// âge, sexe, date, dm, grande?, indication, facturées, facteur de risque, plaie, carte, alerte sur l'indication
+const RAW=[[74,'M','2026-01-13',D2,1,0,1,'diabète de type 2 sous insuline',0,1],[81,'F','2026-01-27',S2,0,0,1,'traitement anticoagulant par apixaban',0,1],[67,'M','2026-02-10',D3,1,2,1,'insuffisance rénale chronique stade 3',0,0,'Changement programmé, mais une sonde a été posée'],[58,'F','2026-02-24',D1,1,4,1,'',0,1],[77,'M','2026-03-17',S3,1,2,1,'diabète de type 2',0,2],[85,'F','2026-04-07',S2,0,1,1,'dénutrition modérée',1,1],[69,'M','2026-04-21',D3,1,3,1,'insuffisance rénale chronique stade 3',0,1],[72,'M','2026-05-19',D2,1,0,2,'traitement anticoagulant par warfarine',0,1],[63,'F','2026-06-09',S2,0,4,1,'corticothérapie au long cours',0,0],[79,'M','2026-07-07',S1,0,0,1,'',0,2],[55,'M','2026-09-01',D1,1,1,1,'diabète de type 1',0,1,'Révision programmée, mais un boîtier a été posé'],[70,'F','2026-09-22',S3,1,2,1,'traitement anticoagulant par apixaban',0,1],[83,'M','2026-10-13',S2,0,0,1,'insuffisance rénale chronique stade 4',0,0],[66,'F','2026-11-10',D3,1,0,1,'',0,1]];
+const D=RAW.map((r,i)=>{const[age,sx,date,dm,gd,ind,fact,risk,plaie,carte,al]=r,n=i+1,P=sx=='F',il=P?'Elle':'Il',pat=P?'Patiente':'Patient',lot='R9000'+String(n).padStart(2,'0'),dmL=dm.toLowerCase(),ref=gd?'CMRM6133INT':'CMRM6122INT';
+const act=['Changement de boîtier','Reprise de loge','Upgrade avec ajout de sonde','Primo-implantation',`Primo-implantation d'un ${dmL}`][ind],prog=al?(n==3?'Changement de boîtier':'Reprise de loge'):act;
+const motif=[`Usure du boîtier constatée au contrôle. Indication à un changement de boîtier de ${dmL}.`,plaie?'Reprise de loge pour hématome avec écoulement au niveau de la cicatrice.':'Reprise de loge pour gêne et menace d\'extériorisation du boîtier.',`Insuffisance cardiaque avec dégradation de la fonction ventriculaire. Upgrade vers un ${dmL} avec ajout d'une sonde.`,'Cardiomyopathie dilatée avec bloc de branche gauche. Primo-implantation d\'un défibrillateur triple chambre.',`Primo-implantation d'un ${dmL}.`][ind];
+const just=ind==4?(n==9?'Enveloppe antibactérienne retenue en réunion pluridisciplinaire en raison d\'un risque infectieux élevé chez une patiente immunodéprimée.':''):'';
+const sonde=ind>=2;
+const docs=[
+{id:'cs',t:'Consultation de rythmologie',c:'Consultation',d:plus(date,-34),a:'Dr L. Vasseur',x:`## Motif
+${pat} de ${age} ans ${P?'adressée':'adressé'} pour contrôle et avis avant intervention.
+## Antécédents
+Hypertension artérielle traitée.${risk?` ${risk[0].toUpperCase()+risk.slice(1)}.`:' Pas de diabète connu.'}
+${n%4==2?'Pas d\'antécédent de lupus ni de maladie auto-immune.':'Pas d\'allergie connue.'}
+## Examen
+${plaie?'Loge tendue, inflammatoire, avec discret écoulement.':'Loge propre. Pas de signe d\'infection ni d\'inflammation locale.'}
+## Conclusion
+${motif}
+${just||'Intervention programmée, information donnée et consentement recueilli.'}`},
+{id:'an',t:'Consultation d\'anesthésie',c:'Consultation',d:plus(date,-9),a:'Dr M. Collet',x:`## Évaluation
+${age} ans, score ASA ${age>75?3:2}. ${risk?`Facteur à prendre en compte : ${risk}.`:'Aucun facteur de risque particulier relevé.'}
+## Traitements
+${risk.includes('anticoagul')?'Anticoagulant : relais discuté avec le cardiologue, pas d\'héparine.':'Traitement habituel poursuivi jusqu\'à la veille.'}
+## Conduite proposée
+Anesthésie locale et sédation. Antibioprophylaxie par céfazoline 2 g avant incision.`},
+{id:'cro',t:'Compte rendu opératoire',c:'Bloc',d:date,a:'Dr L. Vasseur',x:`## Actes
+${act}.
+## Compte rendu
+Antibioprophylaxie par céfazoline. Asepsie et champage habituels.
+Incision en regard de la loge.${ind==1?(plaie?' Évacuation d\'un hématome. Tissus inflammatoires, prélèvements adressés en bactériologie.':' Révision de la loge, tissus d\'aspect sain.'):ind==0?' Dépose de l\'ancien boîtier. Les sondes en place sont testées, valeurs satisfaisantes.':' Mise en place de la sonde par voie veineuse, valeurs satisfaisantes.'}
+Mise en place du boîtier dans une enveloppe antibactérienne TYRX. Fermeture en deux plans.
+## D.M.I. utilisés
+TREILLIS ${gd?'LARGE':'MOYEN'} ANTIBACT ABSORB TYRX ${ref} Lot : ${lot}
+${ind==1&&!al?'Boîtier réimplanté : '+dmL+'.':`Boîtier : ${dmL}, lot BX${4100+n*37}`}${sonde?`
+Sonde de stimulation${n==5?', lot non renseigné':', lot SD'+(7200+n*13)}`:''}
+## Consignes
+Surveillance de la cicatrice. Contrôle du dispositif avant la sortie.`},
+{id:'obs',t:'Observation d\'hospitalisation',c:'Suivi',d:plus(date,1),a:'Interne de cardiologie',x:`## Évolution
+Suites simples. ${plaie?'Pansement souillé, écoulement persistant. Prélèvement positif à staphylocoque, infection locale retenue.':'Cicatrice propre, sans écoulement. Apyrexie.'}
+## Contrôle du dispositif
+Paramètres satisfaisants. Radiographie sans pneumothorax.
+${carte==1?'Carte d\'implant remise en main propre avec le livret d\'information.':'Sortie envisagée demain.'}`},
+{id:'let',t:'Lettre de liaison',c:'Courrier',d:plus(date,2),a:'Dr L. Vasseur',x:`Cher confrère,
+Votre ${P?'patiente':'patient'}, ${age} ans, a été ${P?'hospitalisée':'hospitalisé'} dans notre service pour l'intervention suivante : ${act.toLowerCase()}.
+## Pendant le séjour
+${motif}
+${just?just+'\n':''}${plaie?'L\'évolution est marquée par une infection locale, traitée par antibiotiques.':'L\'évolution a été simple, sans complication infectieuse.'}
+## À la sortie
+${il} rentre à domicile. Soins de cicatrice pendant dix jours.
+${carte==2?'Un document d\'information sur le dispositif a été remis.':carte==1?'La carte d\'implant a été remise à la sortie.':'Contrôle en consultation dans trois mois.'}`}];
+if(plaie)docs.splice(4,0,{id:'bac',t:'Bactériologie',c:'Biologie',d:plus(date,1),a:'Laboratoire',x:`## Prélèvement
+Prélèvement profond de loge.
+## Résultat
+Présence de Staphylococcus epidermidis. Culture positive, compatible avec une infection du site opératoire.`});
+docs.forEach(d=>d.x=d.x.normalize('NFC'));
+const prop={ref:[gd?'Grande, CMRM6133INT':'Moyenne, CMRM6122INT'],dm:[dm],nb:['1'],fact:[fact==1?'Oui':'Non',fact==2?'2 enveloppes facturées pour 1 posée':''],ind:[al?(n==3?'Remplacement':'Révision'):IND[ind],al||''],just:[''],led:[n%4==2?'Absent':'Non mentionné'],plaie:[plaie?'Présente':'Absente',plaie?'Le bloc indique une intervention propre, la bactériologie est positive':''],risq:[risk?'Avec facteur de risque':'Non renseigné'],trac:['Oui'],tous:[n==5?'Non, il en manque au moins un':'Oui, pour tous',n==5?'Sonde sans numéro de lot':''],carte:['']};
+return{id:String(900000+n),n,age,sx,date,dm,ref,lot,fact,act,prog,ind,docs,prop,ghm:dm[0]=='D'?'05C19':'05C14',sonde,just,carte,al}});
+const AUD0=[{id:'a1',n:'Enveloppes antibactériennes 2026',d:'TYRX',p:'01/01/2026 au 31/12/2026',t:['CR','NB','TL']},{id:'a2',n:'Enveloppes antibactériennes 2025',d:'TYRX',p:'01/01/2025 au 31/12/2025',t:['CR','NB'],x:[120,120]},{id:'a3',n:'Carte d\'implant, essai rythmologie',d:'Stimulateurs',p:'01/09/2026 au 31/10/2026',t:['CR','TL'],x:[9,40]}];
+
+/* ---------- état ---------- */
+const KEY='suivi-dmi-maquette-1';
+function neuf(){
+  const A={};D.forEach(d=>{A[d.id]={q:{},com:'',disc:false,clos:null};for(const q of BASE_Q){const p=d.prop[q.id];A[d.id].q[q.id]={v:p[0],al:p[1]||'',ok:null,ev:[]}}});
+  const juste={0:'NB',1:'NB',3:'CR',6:'TL',7:'NB',8:'CR'};
+  for(const i in juste){const d=D[i],a=A[d.id];for(const q of BASE_Q){const e=a.q[q.id];e.ok=juste[i];
+    if(q.id=='carte')e.v=['Aucune trace','Carte et document','Document seul'][d.carte];
+    if(q.id=='just')e.v=d.ind<4?'Sans objet':d.just||'Aucune justification retrouvée';
+    if(q.id=='risq'&&e.v=='Non renseigné')e.v='Sans facteur de risque'}
+    a.clos=juste[i]}
+  const lien=(i,q,doc,txt)=>{const x=D[i].docs.find(o=>o.id==doc),s=x.x.indexOf(txt);if(s>=0)A[D[i].id].q[q].ev.push({doc,s,e:s+txt.length})};
+  lien(8,'just','cs',D[8].just);lien(0,'risq','cs','Diabète de type 2 sous insuline');
+  const c=A[D[2].id].q;for(const k of['ref','dm','nb','fact'])c[k].ok='CR';
+  A[D[5].id].disc=true;A[D[5].id].com='À revoir ensemble : infection déjà présente avant la pose ?';
+  return{A,Q:BASE_Q.map(q=>({...q,k:[...q.k],o:q.o&&[...q.o]})),aud:AUD0.map(a=>({...a})),u:'CR',a:'a1',cfg:{mots:['tyrx','tyr-x'],lpp:['3412370'],refs:['CMRM6133INT','CMRM6122INT']}}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch{}
+if(!S?.A||!S.cfg)S=neuf();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const V={d:D[2].id,q:'ind',doc:'cs',hit:0,f:'tous',s:'',p:'doc',min:false,set:'perim',eq:'ind',syn:'res',term:'immunodép',run:0,open:false};
+const cur=()=>D.find(d=>d.id==V.d),ans=(d=V.d)=>S.A[d],Q=id=>S.Q.find(q=>q.id==id),usr=id=>USERS.find(u=>u.id==id);
+const av=id=>{const u=usr(id);return `<span class="av" style="background:${u.c}" title="${h(u.n)}">${u.id}</span>`};
+const ent=(d,q)=>S.A[d].q[q]??=({v:'',al:'',ok:null,ev:[]});
+const faits=d=>S.Q.filter(q=>ent(d,q.id).ok).length;
+const stat=d=>{const a=ans(d);return a.clos?['clos','Terminé']:a.disc?['disc','À discuter']:faits(d)?['cours','En cours']:['faire','À faire']};
+const orig=(d,q)=>D.find(x=>x.id==d).prop[q]?.[0]??'';
+// verdicts : null = inconnu
+function verdict(d,s){const v=k=>ent(d,k).v;
+  if(s=='Facturation')return v('fact')?v('fact')=='Oui':null;
+  if(s=='Indication')return v('ind')?v('ind')!=HORS:null;
+  if(s=='Contre-indications')return v('led')=='Présent'||v('plaie')=='Présente'?false:v('led')&&v('plaie')?true:null;
+  if(s=='Traçabilité')return v('trac')=='Non'||v('tous').startsWith('Non')||v('carte')=='Aucune trace'?false:v('trac')&&v('tous')&&v('carte')?true:null}
+const CR=SECS.slice(1),CRL={Facturation:'Une seule enveloppe facturée',Indication:'Indication prévue par la LPPR','Contre-indications':'Aucune contre-indication','Traçabilité':'Traçabilité et carte d\'implant'};
+const global=d=>CR.every(s=>verdict(d,s));
+// recherche dans les documents
+function hits(txt,ks){const t=norm(txt),o=[];for(const k of ks){const n=norm(k.trim()).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if(!n)continue;const court=n.length<4;for(const m of t.matchAll(new RegExp(`(?<![a-z0-9])${n}${court?'(?![a-z0-9])':'[a-z]*'}`,'g')))o.push([m.index,m.index+m[0].length])}
+  return o.sort((a,b)=>a[0]-b[0]||b[1]-a[1]).filter((x,i,a)=>!i||x[0]>=Math.max(...a.slice(0,i).map(y=>y[1])))}
+const neg=(txt,s)=>/\b(pas d|aucun|sans|ni d|absence)/.test(norm(txt.slice(0,s)).split(/[.\n]/).pop());
+const bout=(txt,s,e)=>{let a=Math.max(txt.lastIndexOf('\n',s-1)+1,txt.lastIndexOf('. ',s)+1),b=txt.slice(e).search(/\.(\s|$)|\n/);return[a,b<0?txt.length:e+b+1]};
+
+/* ---------- utilitaires d'interface ---------- */
+let tt;function toast(m,undo){const t=$('#toast');t.innerHTML=`<span>${h(m)}</span>${undo?'<button>Annuler</button>':''}`;t.hidden=false;if(undo)t.querySelector('button').onclick=()=>{undo();t.hidden=true;save();draw()};clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,5000)}
+const memo=()=>{const c=JSON.stringify(S);return()=>{S=JSON.parse(c)}};
+let retour;function pop(html,r,from){const p=$('#pop');p.innerHTML=html;p.hidden=false;p.scrollTop=0;const w=p.offsetWidth,H=p.offsetHeight;p.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';p.style.top=(r.bottom+H+12<innerHeight?r.bottom+8:Math.max(8,r.top-H-8))+'px';retour=from;if(from)p.querySelector('button')?.focus()}
+const close=()=>{$('#pop').hidden=true;retour?.focus?.();retour=null};
+const chips=(id,arr)=>`<div class="chips" data-chips="${id}">${arr.map((k,i)=>`<span class="chip">${h(k)}<button data-a="chipx" data-id="${id}" data-i="${i}" aria-label="Retirer ${h(k)}">${I('x')}</button></span>`).join('')}<input id="chip-${id}" data-chip="${id}" placeholder="Ajouter" aria-label="Ajouter un terme"></div>`;
+const chipArr=id=>id.startsWith('q-')?Q(id.slice(2)).k:S.cfg[id];
+
+/* ---------- écrans ---------- */
+const views={
+audits(){return `<div class="wrap"><div class="top"><div><h1>Audits</h1><p class="mut" style="margin-top:6px">Partagés avec l'équipe. Chaque réponse garde le nom de la personne qui l'a validée.</p></div><button class="btn pri" data-a="new">Nouvel audit</button></div>
+<div>${S.aud.map(a=>{const[f,t]=a.id=='a1'?[D.filter(d=>ans(d.id).clos).length,D.length]:a.x;return `<button class="audit" data-a="open" data-id="${a.id}"><span><h2>${h(a.n)}</h2><span class="mut">${h(a.d)}, ${h(a.p)}</span></span><span><span class="prog"><i style="width:${t?f/t*100:0}%"></i></span><span class="sm mut num">${t?`${f} dossiers terminés sur ${t}`:'Pas encore lancé'}</span></span><span class="team">${a.t.map(av).join('')}</span><span class="lnk">Ouvrir</span></button>`}).join('')}</div>
+<h2 style="margin:38px 0 12px">Équipe</h2><div class="panel" style="padding-block:8px">${USERS.map(u=>`<div class="li" style="display:flex;gap:12px;align-items:center">${av(u.id)}<span><b>${h(u.n)}</b><br><span class="sm mut">${h(u.r)}</span></span><span class="sp"></span>${S.u==u.id?'<span class="mut">Session en cours</span>':`<button class="lnk" data-a="user" data-id="${u.id}">Prendre cette session</button>`}</div>`).join('')}</div></div>`},
+
+reglages(){const a=S.aud.find(x=>x.id==S.a);const T=[['perim','Périmètre'],['grille','Grille et mots-clés'],['lance','Lancement']];
+const parts={perim:()=>`<div class="panel f">
+<div class="w"><label class="l" for="an">Nom de l'audit</label><input id="an" value="${h(a.n)}"></div>
+<div><label class="l" for="pre">Préréglage</label><select id="pre"><option>Enveloppe TYRX, grille RESOMEDIT</option><option>Partir d'une page vide</option></select></div>
+<div><label class="l" for="dn">Dispositif</label><input id="dn" value="${h(a.d)}"></div>
+<div><label class="l" for="d1">Posé à partir du</label><input id="d1" type="date" value="2026-01-01"></div><div><label class="l" for="d2">Jusqu'au</label><input id="d2" type="date" value="2026-12-31"></div>
+<div><span class="l">Codes LPP</span>${chips('lpp',S.cfg.lpp)}</div><div><span class="l">Références du produit</span>${chips('refs',S.cfg.refs)}</div>
+<div class="w"><span class="l">Noms cherchés dans les comptes rendus</span>${chips('mots',S.cfg.mots)}<p class="hint">Une faute de frappe est tolérée : tyrex et tryx sont aussi reconnus.</p></div>
+<div><span class="l">Comment trouver les poses</span>${['Traçabilité du bloc (HMBloc)','Facturation LPP (CORA)','Comptes rendus opératoires (EDS)','Liste d\'IEP fournie'].map((x,i)=>`<label class="chk"><input type="checkbox" id="pe${i}" ${i<3?'checked':''}>${x}</label>`).join('')}</div>
+<div><span class="l">Dossiers à relire</span><label class="chk"><input type="radio" name="ech" id="e1" checked>Tous les dossiers trouvés</label><label class="chk"><input type="radio" name="ech" id="e2">Un échantillon tiré au sort</label><label class="chk"><input type="checkbox" id="e3" checked>Lire tous les documents du séjour</label></div>
+<div class="w"><button class="btn pri" data-a="set" data-id="grille">Continuer vers la grille</button></div></div>`,
+grille:()=>{const q=Q(V.eq)||S.Q[0],n=D.filter(d=>d.docs.some(x=>hits(x.x,q.k).length)).length;return `<div class="panel gq"><div class="gl">${SECS.map(s=>`<h3>${s}</h3>${S.Q.filter(x=>x.s==s).map(x=>`<button data-a="eq" data-id="${x.id}" ${x.id==q.id?'aria-current="true"':''}>${h(x.l)}</button>`).join('')}`).join('')}<button class="lnk" data-a="addq">Ajouter une question</button></div>
+<div class="ge"><div><label class="l" for="ql">Question</label><input id="ql" value="${h(q.l)}"></div>
+<div><label class="l" for="qo">Réponses possibles</label><textarea id="qo" rows="${q.o?Math.min(7,q.o.length+1):3}" placeholder="Une réponse par ligne. Laisser vide pour une réponse libre.">${h((q.o||[]).join('\n'))}</textarea><p class="hint">Une par ligne. Vide : réponse en texte libre.</p></div>
+<div><span class="l">Mots-clés à repérer dans les documents</span>${chips('q-'+q.id,q.k)}<p class="hint"><b class="num">${n} dossiers sur ${D.length}</b> contiennent au moins un de ces mots. Le début d'un mot suffit : « infect » trouve aussi infection.</p></div>
+<div><span class="l">Préremplissage</span><p>${h(q.src)}</p></div>${q.s=='La pose'?'':`<div><span class="l">Règle de conformité</span><p>${h(CRL[q.s])}</p><p class="hint">Les règles se modifient dans le fichier de configuration.</p></div>`}</div></div>`},
+lance:()=>{const E=['Recherche des poses','Séjours, actes et facturation','Traçabilité du bloc','Lecture des documents','Préremplissage de la grille'],N=['14 poses','14 séjours','14 interventions','71 documents','12 questions'];return `<div class="panel"><h2>${V.run>=5?'Extraction terminée':V.run?'Extraction en cours':'Prêt à lancer'}</h2><p class="mut" style="margin-top:6px;max-width:65ch">Une relance met à jour les propositions. Les réponses déjà validées ne sont jamais écrasées ; si une source change, le dossier est signalé.</p>
+<div class="steps">${E.map((e,i)=>`<div class="step"><span class="dot ${i<V.run?'done':i==V.run&&V.run?'prop':''}">${i<V.run?I('ok'):''}</span><span>${e}</span><span class="mut num">${i<V.run?N[i]:''}</span></div>`).join('')}</div>
+${V.run>=5?'<a class="btn pri" style="text-decoration:none" href="#dossiers">Commencer la relecture</a>':`<button class="btn pri" data-a="run" ${V.run?'disabled':''}>Lancer l'extraction</button>`}</div>`}};
+return `<div class="wrap"><div class="top"><h1>Paramétrage</h1></div><div class="set"><div class="side">${T.map(([i,l])=>`<button data-a="set" data-id="${i}" ${V.set==i?'aria-current="true"':''}>${l}</button>`).join('')}</div><div>${parts[V.set]()}</div></div></div>`},
+
+dossiers(){const d=cur(),a=ans(),f=faits(d.id),n=S.Q.length;const L=D.filter(x=>(V.f=='tous'||stat(x.id)[0]==V.f)&&(x.id.includes(V.s)||norm(x.dm).includes(norm(V.s))));
+const surs=S.Q.filter(q=>{const e=ent(d.id,q.id);return !e.ok&&!e.al&&e.v&&!/^Non (mention|renseign)/.test(e.v)});
+return `<div id="pane"><div class="seg" style="flex:1">${[['list','Dossiers'],['doc','Documents'],['grid','Grille']].map(([i,l])=>`<button data-a="pane" data-id="${i}" aria-pressed="${V.p==i}">${l}</button>`).join('')}</div></div>
+<div class="desk ${V.min?'min':''}" data-p="${V.p}">
+<section class="list" aria-label="Dossiers"><div class="lh"><input id="ls" placeholder="IEP ou dispositif" value="${h(V.s)}" aria-label="Chercher un dossier"><select id="lf" aria-label="Filtrer par statut">${[['tous','Tous les dossiers'],['faire','À faire'],['cours','En cours'],['disc','À discuter'],['clos','Terminés']].map(([i,l])=>`<option value="${i}" ${V.f==i?'selected':''}>${l} (${i=='tous'?D.length:D.filter(x=>stat(x.id)[0]==i).length})</option>`).join('')}</select></div>
+<div class="rows" data-keep="rows">${L.map(x=>{const[c,l]=stat(x.id);return `<button class="row" data-a="dos" data-id="${x.id}" ${x.id==d.id?'aria-current="true"':''}><b class="num">${x.id}</b><span class="st ${c}">${c=='cours'?`${faits(x.id)} sur ${n}`:l}</span><span class="sm mut">${fd(x.date)}, ${h(x.dm)}</span></button>`}).join('')||'<p class="mut" style="padding:16px">Aucun dossier ne correspond.</p>'}</div></section>
+<section class="doc" aria-label="Documents">${docView(d)}</section>
+<section class="grid" aria-label="Grille d'audit"><div class="gh"><div style="display:flex;justify-content:space-between;gap:8px"><b>Grille du dossier</b><span class="mut num">${f} réponses validées sur ${n}</span></div><div class="prog"><i style="width:${f/n*100}%"></i></div>${surs.length&&!a.clos?`<button class="lnk" data-a="surs">Valider les ${surs.length} propositions sans alerte</button>`:a.clos?`<span class="mut">Terminé par ${h(usr(a.clos).n)}</span>`:''}</div>
+<div class="qs" data-keep="qs">${SECS.map(s=>{const v=s=='La pose'?undefined:S.Q.filter(q=>q.s==s).every(q=>ent(d.id,q.id).ok)?verdict(d.id,s):null;return `<div class="sec"><h3>${s}</h3>${v===undefined?'':`<span class="vd ${v===null?'':v?'ok':'ko'}">${v===null?'À valider':v?'Conforme':'Non conforme'}</span>`}</div>${S.Q.filter(q=>q.s==s).map(q=>qView(d,q)).join('')}`}).join('')}
+<div style="padding:16px"><label class="l" for="com">Commentaire</label><textarea id="com" rows="2" placeholder="Visible par toute l'équipe">${h(a.com)}</textarea></div></div>
+<div class="gf"><button class="btn ${a.disc?'on':''}" data-a="disc" aria-pressed="${a.disc}">À discuter</button>${a.clos?'<button class="btn pri" data-a="reopen">Rouvrir le dossier</button>':`<button class="btn pri" data-a="clos" ${f<n?'disabled':''}>${f<n?`Encore ${n-f} à valider`:'Terminer, dossier suivant'}</button>`}</div></section></div>`},
+
+synthese(){const T=[['res','Résultats'],['tab','Grille complète'],['rech','Recherche libre']],C=D.filter(d=>ans(d.id).clos),ok=C.filter(d=>global(d.id));
+const parts={res(){const nc=C.flatMap(d=>CR.filter(s=>verdict(d.id,s)===false).map(s=>[d,s])),corr=S.Q.map(q=>{const v=D.filter(d=>ent(d.id,q.id).ok&&orig(d.id,q.id)&&!/^Non (ment|rens)/.test(orig(d.id,q.id)));return[q,v.length,v.filter(d=>ent(d.id,q.id).v!=orig(d.id,q.id)).length]}).filter(x=>x[1]);
+return `<div class="two"><div class="panel"><h2>Conformité par critère</h2><p class="sm mut">Sur les ${C.length} dossiers terminés</p>${CR.map(s=>{const y=C.filter(d=>verdict(d.id,s)).length,z=C.length-y;return `<div class="cr"><div class="t"><span>${CRL[s]}</span><b class="num">${C.length?Math.round(y/C.length*100):0} %</b></div><div class="stk">${y?`<i class="ok" style="flex:${y}">${y}</i>`:''}${z?`<i class="ko" style="flex:${z}">${z}</i>`:''}</div></div>`}).join('')}</div>
+<div class="panel"><h2>Non-conformités à lire</h2>${nc.map(([d,s])=>{const k={Facturation:'fact',Indication:'ind','Contre-indications':'plaie','Traçabilité':ent(d.id,'carte').v=='Aucune trace'?'carte':'tous'}[s];return `<button class="li" data-a="go" data-id="${d.id}" data-q="${k}"><b class="num">${d.id}</b> ${h(Q(k).l)}<br><span class="mut">${h(ent(d.id,k).v)}${s=='Indication'&&ent(d.id,'just').v?`. ${h(ent(d.id,'just').v)}`:''}</span></button>`}).join('')||'<p class="mut" style="margin-top:12px">Aucune pour le moment.</p>'}</div>
+<div class="panel" style="grid-column:1/-1"><h2>Fiabilité du préremplissage</h2><p class="mut" style="margin:4px 0 10px">Réponses proposées par le moteur puis relues par l'équipe.</p><div class="scroll"><table><tr><th>Question</th><th>Source</th><th>Relues</th><th>Corrigées</th></tr>${corr.map(([q,a,b])=>`<tr><td>${h(q.l)}</td><td class="mut">${h(q.src)}</td><td class="num">${a}</td><td class="num">${b||'Aucune'}</td></tr>`).join('')}</table></div></div></div>`},
+tab(){return `<div class="panel" style="margin-top:22px"><p class="mut" style="margin-bottom:10px">En gris : proposition pas encore validée. Cliquer sur une ligne ouvre le dossier.</p><div class="scroll"><table class="big"><tr><th>IEP</th><th>Date</th><th>Statut</th>${S.Q.map(q=>`<th>${h(q.l)}</th>`).join('')}</tr>${D.map(d=>`<tr><td><button class="lnk num" data-a="go" data-id="${d.id}">${d.id}</button></td><td class="num">${fd(d.date)}</td><td>${stat(d.id)[1]}</td>${S.Q.map(q=>{const e=ent(d.id,q.id);return `<td class="${e.ok?'':'p'}" title="${h(e.v)}">${h(e.v)}</td>`}).join('')}</tr>`).join('')}</table></div></div>`},
+rech(){return `<div class="panel" style="margin-top:22px"><label class="l" for="term">Chercher dans tous les documents</label><input id="term" value="${h(V.term)}" placeholder="Un mot, un début de mot, une expression"><div id="found">${found()}</div></div>`}};
+return `<div class="find"><div class="wrap"><div><h1>${C.length?`${ok.length} dossier${ok.length>1?'s':''} conforme${ok.length>1?'s':''} sur ${C.length} relus`:'Aucun dossier terminé'}</h1><p>${C.length==D.length?'Tous les dossiers sont terminés.':`Résultat provisoire : ${D.length-C.length} dossiers restent à terminer, dont ${D.filter(d=>stat(d.id)[0]=='disc').length} à discuter en équipe.`}</p></div>
+<div><div class="sq">${D.map(d=>`<button class="${ans(d.id).clos?global(d.id)?'ok':'ko':''}" data-a="go" data-id="${d.id}" title="${d.id}" aria-label="Dossier ${d.id}">${d.id.slice(-2)}</button>`).join('')}</div><div class="key"><span><i style="background:#9ad5d4"></i>Conforme</span><span><i style="background:#e8745b"></i>Non conforme</span><span><i></i>À terminer</span></div></div></div></div>
+<div class="wrap" style="padding-top:22px"><div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:space-between"><div class="seg" style="background:light-dark(#d9ddd8,#0a100f)">${T.map(([i,l])=>`<button data-a="syn" data-id="${i}" aria-pressed="${V.syn==i}">${l}</button>`).join('')}</div><div style="display:flex;gap:8px" class="exp"><button class="btn" data-a="xgrid">Télécharger la grille</button><button class="btn" data-a="xsyn">Télécharger la synthèse</button></div></div>${parts[V.syn]()}</div>`}
+};
+function found(){const t=V.term.trim();if(t.length<2)return '<p class="mut" style="margin-top:14px">Tapez au moins deux lettres.</p>';
+  const R=D.flatMap(d=>d.docs.flatMap(x=>hits(x.x,[t]).map(([s,e])=>({d,x,s,e,n:neg(x.x,s)})))),nd=new Set(R.map(r=>r.d.id)).size;
+  return `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:16px 0 6px"><b class="num">${R.length} passage${R.length>1?'s':''}, ${nd} dossier${nd>1?'s':''}</b><span class="sp"></span>${R.length?`<select id="addto" style="width:auto;max-width:260px" aria-label="Question">${S.Q.map(q=>`<option value="${q.id}">${h(q.l)}</option>`).join('')}</select><button class="btn" data-a="kwadd">Ajouter aux mots-clés</button>`:''}</div>${R.slice(0,60).map(r=>{const[a,b]=bout(r.x.x,r.s,r.e);return `<button class="ex" data-a="goto" data-id="${r.d.id}" data-doc="${r.x.id}" data-s="${r.s}"><span class="sm mut num">${r.d.id}, ${h(r.x.t)}, ${fd(r.x.d)}</span>${r.n?'<span class="tag">Négation probable</span>':''}<br><q>${h(r.x.x.slice(a,r.s))}<mark class="k">${h(r.x.x.slice(r.s,r.e))}</mark>${h(r.x.x.slice(r.e,b))}</q></button>`}).join('')}`}
+
+function qView(d,q){const e=ent(d.id,q.id),act=V.q==q.id,o=orig(d.id,q.id),dot=e.ok?`<span class="dot done">${I('ok')}</span>`:e.al?`<span class="dot warn">${I('warn')}</span>`:`<span class="dot ${e.v?'prop':''}"></span>`;
+if(!act)return `<button class="q" data-a="q" data-id="${q.id}">${dot}<span><span class="lab">${h(q.l)}</span><br><span class="val ${e.v?'':'none'}">${h(e.v||'À renseigner')}</span></span></button>`;
+return `<div class="q act" id="active">${dot}<div><div class="lab">${h(q.l)}</div><div class="src">${e.ok?`Validé par ${h(usr(e.ok).n)}${o&&e.v!=o?`, proposition initiale : ${h(o)}`:''}`:h(q.src)}</div>
+${e.al&&!e.ok?`<div class="warnb">${h(e.al)}. À vérifier.</div>`:''}
+${q.o?`<div class="opts">${q.o.map((x,i)=>`<label><input type="radio" name="rep" id="rep${i}" value="${h(x)}" ${e.v==x?'checked':''}>${h(x)}${x==o?'<em>proposé</em>':''}</label>`).join('')}</div>`:`<textarea id="libre" rows="3" style="margin:10px 0" aria-label="Réponse" placeholder="Écrire, ou surligner un passage du document">${h(e.v)}</textarea>`}
+${e.ev.map((v,i)=>{const x=d.docs.find(y=>y.id==v.doc);return x?`<div class="ev"><button data-a="ev" data-i="${i}">${h(x.x.slice(v.s,v.e))}<small>${h(x.t)}, ${fd(x.d)}</small></button><button data-a="evx" data-i="${i}" aria-label="Retirer cette preuve">${I('x')}</button></div>`:''}).join('')||'<p class="sm mut">Surlignez un passage du document pour l\'ajouter comme preuve.</p>'}
+<div class="foot">${e.ok?`<button class="btn" data-a="unok">Rouvrir la question</button>`:`<button class="btn pri" data-a="ok">Valider <kbd>V</kbd></button>`}</div></div></div>`}
+
+function docView(d){const q=Q(V.q),cnt=x=>hits(x.x,q.k).length,x=d.docs.find(y=>y.id==V.doc);
+return `<div class="dh"><div class="dt"><button id="fold" class="btn" style="padding:0 9px" data-a="fold" aria-label="Afficher ou masquer la liste des dossiers">${I('side')}</button><h2 class="num">Séjour ${d.id} <span>${d.sx=='F'?'Femme':'Homme'} de ${d.age} ans, posé le ${fd(d.date)}</span></h2></div>
+<div class="strip" role="tablist" data-keep="strip"><button class="tab" role="tab" data-a="doc" data-id="data" aria-selected="${V.doc=='data'}"><b>Données</b><span class="sm mut">Bloc, PMSI</span></button>${d.docs.map(y=>{const c=cnt(y);return `<button class="tab" role="tab" data-a="doc" data-id="${y.id}" aria-selected="${V.doc==y.id}"><b>${h(y.t)}${c?`<span class="hit" title="${c} passages pour cette question">${c}</span>`:''}</b><span class="sm mut num">${fd(y.d)}</span></button>`}).join('')}</div></div>
+${x?txtView(d,x,q):`<div class="sheet" data-keep="sheet"><div class="page facts"><div class="meta"><b>Données structurées du séjour</b>Ce que les bases disent, sans interprétation</div>
+<h3>Articles tracés au bloc</h3><div class="scroll"><table><tr><th>Article</th><th>Lot</th><th>Qté</th></tr><tr><td>Treillis antibactérien TYRX ${d.ref}</td><td>${d.lot}</td><td>1</td></tr>${d.ind==1&&!d.al?'':`<tr><td>${h(d.dm)}</td><td>BX${4100+d.n*37}</td><td>1</td></tr>`}${d.sonde?`<tr><td>Sonde de stimulation</td><td>${d.n==5?'Absent':'SD'+(7200+d.n*13)}</td><td>1</td></tr>`:''}</table></div>
+<h3>Facturation LPP</h3><div class="scroll"><table><tr><th>Code</th><th>Libellé</th><th>Qté</th></tr><tr><td>3412370</td><td>Enveloppe antibactérienne</td><td>${d.fact}</td></tr></table></div>
+<h3>Intervention et séjour</h3><div class="scroll"><table><tr><td class="mut">Intervention programmée</td><td>${h(d.prog)}</td></tr><tr><td class="mut">Septicité</td><td>Propre</td></tr><tr><td class="mut">Racine de GHM</td><td>${d.ghm}</td></tr></table></div></div></div>`}`}
+function txtView(d,x,q){const H=hits(x.x,q.k),E=S.Q.flatMap(z=>ent(d.id,z.id).ev.filter(v=>v.doc==x.id).map(v=>({...v,q:z.id})));V.hit=Math.min(V.hit,Math.max(0,H.length-1));
+let o=0;const body=x.x.split('\n').map(l=>{const st=o;o+=l.length+1;const hd=l.startsWith('## '),a=st+(hd?3:0),b=st+l.length,c=[...new Set([a,b,...H.flat(),...E.flatMap(v=>[v.s,v.e])])].filter(n=>n>=a&&n<=b).sort((m,n)=>m-n);
+let s='';for(let i=0;i<c.length-1;i++){const t=h(x.x.slice(c[i],c[i+1])),e=E.find(v=>v.s<=c[i]&&v.e>=c[i+1]),k=H.findIndex(v=>v[0]<=c[i]&&v[1]>=c[i+1]);s+=e?`<mark class="e" data-a="q" data-id="${e.q}" title="Preuve : ${h(Q(e.q).l)}">${t}</mark>`:k>=0?`<mark class="k ${k==V.hit?'cur':''}" data-k="${k}">${t}</mark>`:t}
+return hd?`<h3 data-o="${a}">${s}</h3>`:`<p data-o="${a}">${s||'&nbsp;'}</p>`}).join('');
+return `<div class="bar"><span>${H.length?`Passage <b class="num">${V.hit+1} sur ${H.length}</b> pour « ${h(q.l)} »`:`Aucun mot-clé trouvé ici pour « ${h(q.l)} »`}</span>${H.length?`<button class="ic" data-a="hit" data-i="-1" aria-label="Passage précédent">${I('up')}</button><button class="ic" data-a="hit" data-i="1" aria-label="Passage suivant">${I('dn')}</button>${neg(x.x,H[V.hit][0])?'<span class="tag" style="margin:0">Négation probable</span>':''}`:''}<span class="sp"></span><button class="lnk" data-a="kw">Modifier les mots-clés</button></div>
+<div class="sheet" data-keep="sheet"><article class="page" id="page"><div class="meta"><b>${h(x.t)}</b>${fd(x.d)}, ${h(x.a)}</div>${body}</article></div>`}
+
+/* ---------- rendu ---------- */
+const route=()=>views[location.hash.slice(1)]?location.hash.slice(1):'dossiers';
+let last='';
+function draw(vis){const r=route(),same=r==last,k={},m=$('#app').scrollTop,fid=document.activeElement?.id,ss=document.activeElement?.selectionStart;$$('[data-keep]').forEach(e=>k[e.dataset.keep]=[e.scrollTop,e.scrollLeft]);
+$('#nav').innerHTML=[['reglages','Paramétrage'],['dossiers','Dossiers'],['synthese','Synthèse']].map(([i,l])=>`<a href="#${i}" ${i==r?'aria-current="page"':''}>${l}</a>`).join('');
+$('#audname').textContent=S.aud.find(a=>a.id==S.a).n;$('#whobtn').innerHTML=`${av(S.u)}<span class="n">${h(usr(S.u).n)}</span>`;
+$('#app').innerHTML=views[r]();if(same){$('#app').scrollTop=m;$$('[data-keep]').forEach(e=>{const p=k[e.dataset.keep];if(p)[e.scrollTop,e.scrollLeft]=p});if(fid){const f=document.getElementById(fid);f?.focus({preventScroll:true});try{if(ss!=null)f.setSelectionRange(ss,ss)}catch{}}}else $('#app').scrollTop=0;last=r;
+if(vis=='doc'){$('.sheet')&&($('.sheet').scrollTop=0);$('.tab[aria-selected=true]')?.scrollIntoView({block:'nearest',inline:'nearest'});$('mark.cur')?.scrollIntoView({block:'center'})}
+if(vis=='doc'||vis=='q'){const a=$('#active');a?.scrollIntoView({block:'nearest'})}}
+function best(q){const d=cur();const y=d.docs.find(x=>x.id==V.doc&&hits(x.x,Q(q).k).length)||d.docs.map(x=>[x,hits(x.x,Q(q).k).length]).filter(z=>z[1]).sort((a,b)=>b[1]-a[1])[0]?.[0];return y?.id||V.doc}
+function goQ(id,jump=true){V.q=id;V.hit=0;if(jump&&!ent(V.d,id).ev.length)V.doc=best(id);else if(ent(V.d,id).ev[0])V.doc=ent(V.d,id).ev[0].doc;draw('doc');if(ent(V.d,id).ev.length)$('mark.e[data-id="'+id+'"]')?.scrollIntoView({block:'center'})}
+function goD(id,q){V.d=id;V.p='doc';const f=q||S.Q.find(x=>!ent(id,x.id).ok)?.id||'ind';V.doc='cro';location.hash='dossiers';goQ(f)}
+function valider(){const e=ent(V.d,V.q),q=Q(V.q);if(!e.v.trim()&&q.id=='just'&&ent(V.d,'ind').v!=HORS)e.v='Sans objet';if(!e.v.trim()){toast('Choisissez d\'abord une réponse.');return}const u=memo2();e.ok=S.u;save();const i=S.Q.findIndex(x=>x.id==V.q),n=[...S.Q.slice(i+1),...S.Q.slice(0,i)].find(x=>!ent(V.d,x.id).ok);if(n)goQ(n.id);else draw();toast(n?'Réponse validée':'Toutes les réponses sont validées',u)}
+const memo2=()=>{const u=memo(),q=V.q,doc=V.doc;return()=>{u();V.q=q;V.doc=doc}};
+async function dl(name,txt,type){const data='\ufeff'+txt;if(window.claude?.use){const x=await claude.use('downloads');if(!x){toast('Le téléchargement n\'est pas disponible ici.');return}try{await x.save({filename:name,data:new Blob([data],{type})})}catch{toast('Téléchargement annulé.')}return}
+const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+
+const act={
+open(b){if(b.dataset.id!='a1'){S.a=b.dataset.id;save();if(!S.aud.find(a=>a.id==S.a).x[1]){V.set='perim';location.hash='reglages';draw();return}toast('Maquette : les dossiers affichés restent ceux de l\'audit 2026.');}S.a=b.dataset.id;save();location.hash='dossiers'},
+new(){const id='n'+Date.now();S.aud.push({id,n:'Nouvel audit',d:'',p:'période à définir',t:[S.u],x:[0,0]});S.a=id;V.set='perim';V.run=0;save();location.hash='reglages'},
+user(b){S.u=b.dataset.id;save();close();draw();toast(`Session de ${usr(S.u).n}`)},
+reset(){S=neuf();save();close();draw();toast('Maquette remise à zéro')},
+set(b){V.set=b.dataset.id;draw()},eq(b){V.eq=b.dataset.id;draw()},
+addq(){const id='x'+Date.now();S.Q.push({id,s:'Traçabilité',l:'Nouvelle question',o:['Oui','Non'],src:'Aucune source structurée',k:[]});V.eq=id;save();draw();$('#ql').focus();$('#ql').select()},
+chipx(b){chipArr(b.dataset.id).splice(+b.dataset.i,1);save();draw()},
+run(){V.run=1;draw();const t=setInterval(()=>{V.run++;if(route()=='reglages')draw();if(V.run>=5)clearInterval(t)},700)},
+pane(b){V.p=b.dataset.id;draw(V.p=='doc'?'doc':'q')},fold(){V.min=!V.min;draw()},
+dos(b){goD(b.dataset.id)},doc(b){V.doc=b.dataset.id;V.hit=0;draw('doc')},q(b){V.p=='grid'?0:0;goQ(b.dataset.id)},
+hit(b){const n=hits(cur().docs.find(x=>x.id==V.doc).x,Q(V.q).k).length;V.hit=(V.hit+ +b.dataset.i+n)%n;draw();$('mark.cur')?.scrollIntoView({block:'center'})},
+ok:valider,unok(){ent(V.d,V.q).ok=null;ans().clos=null;save();draw()},
+surs(){const u=memo2();let n=0;for(const q of S.Q){const e=ent(V.d,q.id);if(!e.ok&&!e.al&&e.v&&!/^Non (mention|renseign)/.test(e.v)){e.ok=S.u;n++}}save();const r=S.Q.find(q=>!ent(V.d,q.id).ok);r?goQ(r.id):draw();toast(`${n} réponses validées`,u)},
+disc(){ans().disc=!ans().disc;save();draw()},reopen(){ans().clos=null;save();draw()},
+clos(){const u=memo2(),d=V.d;ans().clos=S.u;ans().disc=false;save();const n=D.find(x=>!ans(x.id).clos);if(n)goD(n.id);else location.hash='synthese';toast(`Dossier ${d} terminé`,()=>{u();V.d=d})},
+ev(b){const v=ent(V.d,V.q).ev[+b.dataset.i];V.doc=v.doc;V.p='doc';draw('doc');$('mark.e[data-id="'+V.q+'"]')?.scrollIntoView({block:'center'})},
+evx(b){const u=memo2();ent(V.d,V.q).ev.splice(+b.dataset.i,1);save();draw();toast('Preuve retirée',u)},
+kw(b){pop(`<p><b>Mots-clés</b><br><span class="sm mut">${h(Q(V.q).l)}</span></p><div style="padding:4px 10px 10px">${chips('q-'+V.q,Q(V.q).k)}<p class="hint" style="padding:6px 0 0">Le changement s'applique à tous les dossiers.</p></div>`,b.getBoundingClientRect(),b);$('#pop input').focus()},
+kwadd(){const q=Q($('#addto').value),t=V.term.trim();if(!q.k.includes(t))q.k.push(t);save();toast(`« ${t} » ajouté à « ${q.l} »`)},
+syn(b){V.syn=b.dataset.id;draw()},go(b){goD(b.dataset.id,b.dataset.q)},
+goto(b){V.d=b.dataset.id;V.doc=b.dataset.doc;V.p='doc';location.hash='dossiers';const s=+b.dataset.s;requestAnimationFrame(()=>requestAnimationFrame(()=>{draw();const p=$$('#page [data-o]').filter(e=>+e.dataset.o<=s).pop();p?.scrollIntoView({block:'center'})}))},
+preuve(b){const u=memo2(),{doc,s,e}=sel,q=b.dataset.id,x=ent(V.d,q),t=cur().docs.find(y=>y.id==doc).x.slice(s,e);x.ev.push({doc,s,e});if(!Q(q).o&&(!x.v||x.v=='Sans objet'))x.v=t.replace(/\n(## )?/g,' ');x.ok=null;ans().clos=null;V.q=q;save();getSelection().removeAllRanges();$('#pop').hidden=true;draw('q');toast(`Preuve ajoutée à « ${Q(q).l} »`,u)},
+selkw(){const t=cur().docs.find(y=>y.id==sel.doc).x.slice(sel.s,sel.e).trim(),q=Q(V.q);if(!q.k.includes(t))q.k.push(t);save();getSelection().removeAllRanges();$('#pop').hidden=true;draw();toast(`« ${t} » ajouté aux mots-clés`)},
+xgrid(){const c=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return `"${v.replace(/"/g,'""')}"`};const R=[['IEP','Date de pose','Statut',...S.Q.flatMap(q=>[q.l,'Validé par','Preuve']),'Commentaire'],...D.map(d=>[d.id,fd(d.date),stat(d.id)[1],...S.Q.flatMap(q=>{const e=ent(d.id,q.id);return[e.v,e.ok?usr(e.ok).n:'',e.ev.map(v=>d.docs.find(x=>x.id==v.doc).x.slice(v.s,v.e)).join(' | ')]}),ans(d.id).com])];dl('grille-audit-fictive.csv',R.map(r=>r.map(c).join(';')).join('\r\n'),'text/csv')},
+xsyn(){const C=D.filter(d=>ans(d.id).clos);dl('synthese-audit-fictive.html',`<!DOCTYPE html><html lang="fr"><meta charset="utf-8"><title>Synthèse</title><body style="font:16px/1.5 sans-serif;max-width:760px;margin:40px auto"><h1>${h(S.aud.find(a=>a.id==S.a).n)}</h1><p>Données fictives. ${C.length} dossiers terminés sur ${D.length}, ${C.filter(d=>global(d.id)).length} conformes.</p><table border="1" cellpadding="8" style="border-collapse:collapse"><tr><th>Critère</th><th>Conformes</th><th>Non conformes</th></tr>${CR.map(s=>{const y=C.filter(d=>verdict(d.id,s)).length;return `<tr><td>${h(CRL[s])}</td><td>${y}</td><td>${C.length-y}</td></tr>`}).join('')}</table></body></html>`,'text/html')}
+};
+/* ---------- événements ---------- */
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){if(b.matches('mark')&&!getSelection().isCollapsed)return;act[b.dataset.a]?.(b)}else if(!e.target.closest('.pop,#whobtn,#audbtn')&&!$('#pop').hidden&&getSelection().isCollapsed)$('#pop').hidden=true});
+$('#whobtn').onclick=e=>pop(`<p class="sm mut">Changer de session</p>${USERS.map(u=>`<button class="it" data-a="user" data-id="${u.id}">${av(u.id)}<span><b>${h(u.n)}</b><br><span class="sm mut">${h(u.r)}</span></span></button>`).join('')}<button class="it" data-a="reset">Remettre la maquette à zéro</button>`,e.currentTarget.getBoundingClientRect(),e.currentTarget);
+$('#audbtn').onclick=()=>{location.hash='audits'};
+document.addEventListener('change',e=>{const t=e.target;if(t.name=='rep'){const x=ent(V.d,V.q);x.v=t.value;x.ok=null;ans().clos=null;save();draw()}else if(t.id=='lf'){V.f=t.value;draw()}else if(t.id=='qo'){const o=t.value.split('\n').map(s=>s.trim()).filter(Boolean);Q(V.eq).o=o.length?o:null;save()}});
+document.addEventListener('input',e=>{const t=e.target,a=S.aud.find(x=>x.id==S.a);if(t.id=='ls'){V.s=t.value;draw()}else if(t.id=='libre'){const x=ent(V.d,V.q);x.v=t.value;x.ok=null;ans().clos=null;save()}else if(t.id=='com'){ans().com=t.value;save()}else if(t.id=='ql'){Q(V.eq).l=t.value;save();$('.gl [aria-current]').textContent=t.value}else if(t.id=='an'){a.n=t.value;$('#audname').textContent=t.value;save()}else if(t.id=='dn'){a.d=t.value;save()}else if(t.id=='term'){V.term=t.value;$('#found').innerHTML=found()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset?.chip&&(e.key=='Enter'||e.key==',')){e.preventDefault();const v=t.value.trim(),id=t.dataset.chip;if(v&&!chipArr(id).includes(v)){chipArr(id).push(v);save()}const inpop=t.closest('#pop');t.value='';draw();if(inpop){const b=$('[data-a=kw]');if(b)act.kw(b)}else document.getElementById('chip-'+id)?.focus();return}
+if(e.key=='Escape'&&!$('#pop').hidden){close();return}
+if(route()!='dossiers'||e.ctrlKey||e.metaKey||e.altKey||/^(TEXTAREA|SELECT)$/.test(t.tagName)||t.matches?.('input:not([type=radio])'))return;
+if(e.key.toLowerCase()=='v'&&!ent(V.d,V.q).ok){e.preventDefault();valider()}});
+let sel=null;
+const pos=(n,o)=>{const p=(n.nodeType==1?n:n.parentElement).closest('[data-o]');if(!p)return null;const r=document.createRange();r.setStart(p,0);r.setEnd(n,o);return +p.dataset.o+r.toString().length};
+function choisir(){const g=getSelection();if(g.isCollapsed||!$('#page')?.contains(g.anchorNode)||!$('#page').contains(g.focusNode))return;const r=g.getRangeAt(0);let s=pos(r.startContainer,r.startOffset),e=pos(r.endContainer,r.endOffset);if(s==null||e==null)return;const x=cur().docs.find(y=>y.id==V.doc).x;while(s<e&&/[\s#]/.test(x[s]))s++;while(e>s&&/[\s#]/.test(x[e-1]))e--;if(e-s<2)return;sel={doc:V.doc,s,e};
+pop(`<p class="sm mut">Utiliser ce passage pour</p>${[Q(V.q),...S.Q.filter(q=>q.id!=V.q)].map((q,i)=>`<button class="it" data-a="preuve" data-id="${q.id}">${i?h(q.l):`<b>${h(q.l)}</b>`}</button>`).join('')}${e-s<40?'<button class="it lnk" data-a="selkw">Ajouter aux mots-clés</button>':''}`,r.getBoundingClientRect())}
+document.addEventListener('pointerup',e=>{if(!e.target.closest?.('.pop'))setTimeout(choisir,10)});
+document.addEventListener('keyup',e=>{if(e.shiftKey||e.key=='Shift')choisir()});
+addEventListener('hashchange',()=>{$('#pop').hidden=true;draw(route()=='dossiers'?'doc':'')});
+draw('doc');
+}
+</script>
+</body>
+</html>
