@@ -153,7 +153,7 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   poses <- poses |>
     left_join(docs |> select(ID_ENTREPOT_CRO = ID_ENTREPOT, TYPE_DOC_CRO = TYPE_DOC, TITRE_CRO = TITRE,
                              DATESIGNATURE_CRO = DATESIGNATURE, DATE_INTERVENTION_CRO,
-                             INDICATION, MOTIF_CATEGORIE, ACTE_CRO, TYPE_INTERVENTION_CRO, ANTIBIOTIQUES_CRO,
+                             INDICATION, INDICATION_TEXTE, MOTIF_SOURCE, MOTIF_CATEGORIE, ACTE_CRO, TYPE_INTERVENTION_CRO, ANTIBIOTIQUES_CRO,
                              TEMPS_SCOPIE, SONDES_VERIFIEES), by = "ID_ENTREPOT_CRO") |>
     left_join(autres_dmi_cro, by = "ID_ENTREPOT_CRO") |>
     mutate(NB_AUTRES_DMI_CRO = coalesce(NB_AUTRES_DMI_CRO, 0L)) |>

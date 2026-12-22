@@ -132,7 +132,7 @@ Rscript moteur/tests/test_moteur.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 39 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 40 vérifications.
 
 ## Points à vérifier au premier lancement réel
 

@@ -400,6 +400,19 @@ categoriser_motif <- function(texte, motifs) {
   if (length(hit)) paste(unique(hit), collapse = " ; ") else "Non categorise"
 }
 
+# Repli quand le CRO n'a pas de rubrique Indication : phrases du texte qui décrivent un motif
+# (regex des motifs), hors antécédents, hors lignes du dispositif suivi et hors lignes de tableau.
+indication_dans_texte <- function(lignes, exclure, motifs) {
+  if (!length(lignes) || !nrow(motifs)) return(NA_character_)
+  garder <- setdiff(seq_along(lignes), exclure)
+  l <- lignes[garder]
+  k <- norm_cle(l)
+  ok <- !str_detect(l, "\\|") & !str_detect(k, "\\b(antecedents?|atcd|ant)\\b") & nchar(l) <= 400
+  hit <- ok & vapply(k, \(x) any(vapply(motifs$regex, \(r) str_detect(x, regex(r, ignore_case = TRUE)), logical(1))), logical(1))
+  if (!any(hit)) return(NA_character_)
+  paste(head(str_trunc(str_squish(l[hit]), 250), 2), collapse = " / ")
+}
+
 # ---------------------------------------------------------------------
 # HTML annoté (surlignage dans les seuls noeuds texte)
 # ---------------------------------------------------------------------
@@ -467,6 +480,7 @@ analyser_document <- function(html, brut, cfg) {
     if (length(v)) paste(unique(v), collapse = " / ") else NA_character_
   }
   acte_cro <- valeur_rub("ACTE")
+  ind_txt <- if (is.na(indication)) indication_dans_texte(lignes, cible$N_LIGNE, cfg$motifs) else NA_character_
   # antibiotiques cités dans le CRO (liste de la configuration)
   atb <- norm_cle(cfg$antibiotiques %||% character(0))
   atb_trouves <- atb[vapply(atb, \(a) str_detect(texte_norm, paste0("\\b", a, "\\b")), logical(1))]
@@ -487,7 +501,9 @@ analyser_document <- function(html, brut, cfg) {
     MENTION_DISPOSITIF    = length(trouves) > 0 || nrow(cible) > 0,
     TERMES_TROUVES        = paste(trouves, collapse = ", "),
     INDICATION            = indication,
-    MOTIF_CATEGORIE       = categoriser_motif(indication, cfg$motifs),
+    INDICATION_TEXTE      = ind_txt,
+    MOTIF_CATEGORIE       = categoriser_motif(coalesce(indication, ind_txt), cfg$motifs),
+    MOTIF_SOURCE          = if (!is.na(indication)) "Rubrique indication" else if (!is.na(ind_txt)) "Texte du CRO" else NA_character_,
     ACTE_CRO              = acte_cro,
     TYPE_INTERVENTION_CRO = categoriser_motif(paste(coalesce(acte_cro, ""), coalesce(indication, "")),
                                               cfg$types_intervention %||% data.frame(categorie = character(0), regex = character(0))),
@@ -507,7 +523,8 @@ analyser_documents <- function(docs, cfg) {
     documents <- docs |> select(-any_of(c("TEXTE_AFFICHAGE", "TEXTE"))) |>
       assurer_colonnes(list(MODE_LECTURE = NA_character_, NB_LIGNES = NA_integer_, TEXTE_LIGNES = NA_character_,
                             DATE_INTERVENTION_CRO = as.Date(NA), MENTION_DISPOSITIF = NA, TERMES_TROUVES = NA_character_,
-                            INDICATION = NA_character_, MOTIF_CATEGORIE = NA_character_, LABELS_INCONNUS = NA_character_,
+                            INDICATION = NA_character_, INDICATION_TEXTE = NA_character_, MOTIF_SOURCE = NA_character_,
+                            MOTIF_CATEGORIE = NA_character_, LABELS_INCONNUS = NA_character_,
                             ACTE_CRO = NA_character_, TYPE_INTERVENTION_CRO = NA_character_, ANTIBIOTIQUES_CRO = NA_character_,
                             TEMPS_SCOPIE = NA_character_, SONDES_VERIFIEES = NA_character_,
                             HTML_ANNOTE = NA_character_, ERREUR_ANALYSE = NA_character_, DATE_DOC = as.Date(NA)))
@@ -533,7 +550,7 @@ analyser_documents <- function(docs, cfg) {
   }
 
   scal <- c("MODE_LECTURE", "NB_LIGNES", "TEXTE_LIGNES", "DATE_INTERVENTION_CRO", "MENTION_DISPOSITIF",
-            "TERMES_TROUVES", "INDICATION", "MOTIF_CATEGORIE", "LABELS_INCONNUS", "HTML_ANNOTE")
+            "TERMES_TROUVES", "INDICATION", "INDICATION_TEXTE", "MOTIF_SOURCE", "MOTIF_CATEGORIE", "LABELS_INCONNUS", "HTML_ANNOTE")
   err <- vapply(res, \(r) r$ERREUR %||% NA_character_, character(1))
   get <- function(nm, defaut) lapply(res, \(r) r[[nm]] %||% defaut)
 
@@ -548,6 +565,8 @@ analyser_documents <- function(docs, cfg) {
       TERMES_TROUVES        = unlist(get("TERMES_TROUVES", NA_character_)),
       INDICATION            = unlist(get("INDICATION", NA_character_)),
       MOTIF_CATEGORIE       = unlist(get("MOTIF_CATEGORIE", NA_character_)),
+      INDICATION_TEXTE      = unlist(get("INDICATION_TEXTE", NA_character_)),
+      MOTIF_SOURCE          = unlist(get("MOTIF_SOURCE", NA_character_)),
       ACTE_CRO              = unlist(get("ACTE_CRO", NA_character_)),
       TYPE_INTERVENTION_CRO = unlist(get("TYPE_INTERVENTION_CRO", NA_character_)),
       ANTIBIOTIQUES_CRO     = unlist(get("ANTIBIOTIQUES_CRO", NA_character_)),

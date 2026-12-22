@@ -57,7 +57,7 @@ d'origine (copie dans `reference/`).
 ## Tester
 
 ```
-Rscript moteur/tests/test_moteur.r          # 39 vérifications, sans base
+Rscript moteur/tests/test_moteur.r          # 40 vérifications, sans base
 ```
 
 Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test écrit des `.rds`.

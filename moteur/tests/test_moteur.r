@@ -88,6 +88,9 @@ verif(grepl("fuzzy({tyrx}", requete_texte(c("tyrx", "tyr-x"), TRUE), fixed = TRU
 lm <- extraire_materiel("Sonde VD : Medtronic CAPSURE Sense 4074 (implantee le 23/03/2010) (PJN2154505)",
                         cfg_t$dispositif$regex_code_produit)
 verif(lm$LIBELLE_PRODUIT == "Medtronic CAPSURE Sense 4074", "texte libre : nom du DMI lu avant le numero")
+ind <- indication_dans_texte(c("ATCD de BAV en 2010", "Mise en place d'une enveloppe antibiotique Tyrx.",
+                                "Changement de boitier pour usure (ERI).", "1 | 81414 | BAV"), exclure = 2L, motifs = cfg_t$motifs)
+verif(identical(ind, "Changement de boitier pour usure (ERI)."), "indication dans le texte : hors antecedents, hors ligne du dispositif")
 verif(lt$LIGNE_TRACABILITE[6] && !lt$LIGNE_TRACABILITE[7], "tracabilite sans lot vs simple mention dans le recit")
 
 cat("\n", if (echecs == 0) "Tous les tests passent" else paste(echecs, "echec(s)"), "\n")
