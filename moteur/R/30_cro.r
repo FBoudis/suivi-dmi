@@ -308,7 +308,7 @@ extraire_lignes_dispositif <- function(lignes, d) {
                  REPERE_PAR = character(0), VARIANTE_MOT_CLE = character(0), CIBLE = logical(0))
   if (!length(lignes)) return(vide)
   refs <- d$codes_produit; mots <- norm_cle(d$mots_cles); marq <- d$marqueurs_ligne
-  fmt_lot <- if (nzchar(d$regex_lot %||% "")) d$regex_lot else "[A-Z0-9][A-Z0-9./-]{2,}"
+  fmt_lot <- if (nzchar(d$regex_lot %||% "")) d$regex_lot else "(?=[A-Z0-9./-]*\\d)[A-Z0-9][A-Z0-9./-]{2,}"
   # « lot » éventuellement collé au numéro (LotR123456), insensible à la casse
   re_lot_mot <- paste0("(?i)\\blot\\s*(?:n[o\u00b0]?\\.?\\s*)?[:#.-]?\\s*(", fmt_lot, ")")
   # identifiant au format du lot sans le mot « lot » : NoR123456, r123456, code-barres ]C...R123456
@@ -350,7 +350,7 @@ extraire_lignes_dispositif <- function(lignes, d) {
     lib <- if (any(porte)) cells[which(porte)[1]] else l
     lib <- lib |> str_remove(re_lot_mot) |>
       (\(x) if (!is.na(re_lot_seul)) str_remove_all(x, paste0("(?i)(\\bno|\\]c\\d*)?", "(", d$regex_lot, ")(?![0-9A-Za-z])")) else x)() |>
-      str_remove(paste0("\\b", fmt_lot, "\\s*$")) |>
+      (\(x) if (nzchar(d$regex_lot %||% "")) str_remove(x, paste0("\\b", fmt_lot, "\\s*$")) else x)() |>
       str_remove_all("^[\\s#:;,.-]+|[\\s*:;,.-]+$") |> str_squish()
     res[[length(res) + 1]] <- tibble(
       N_LIGNE = i, CODE_PRODUIT = code, LIBELLE_PRODUIT = lib, LOT = lot, LIGNE_SOURCE = l,
@@ -454,6 +454,36 @@ annoter_html <- function(html, brut, termes) {
   else paste0(style_annotation, html)
 }
 
+# Termes du dispositif à surligner : tels quels, sans accent, et avec les accents écrits en entités HTML
+termes_dispositif_html <- function(cfg) {
+  t <- c(cfg$dispositif$codes_produit, cfg$dispositif$mots_cles)
+  ent <- c("\u00e9" = "&eacute;", "\u00e8" = "&egrave;", "\u00ea" = "&ecirc;", "\u00e0" = "&agrave;", "\u00e2" = "&acirc;",
+           "\u00e7" = "&ccedil;", "\u00ee" = "&icirc;", "\u00f4" = "&ocirc;", "\u00fb" = "&ucirc;")
+  v <- unique(c(unlist(lapply(t, variantes_terme)), if (length(t)) str_replace_all(tolower(t), ent)))
+  setNames(rep("dispositif", length(v)), v)
+}
+
+# Autres documents du séjour : texte en lignes et HTML annoté, sans interprétation
+analyser_autres_documents <- function(docs, cfg) {
+  if (is.null(docs)) return(NULL)
+  termes <- termes_dispositif_html(cfg)
+  if (nrow(docs)) progres_debut(nrow(docs), "Autres documents lus")
+  res <- lapply(seq_len(nrow(docs)), function(i) {
+    h <- docs$TEXTE_AFFICHAGE[[i]]; b <- docs$TEXTE[[i]]
+    r <- tryCatch({
+      mode <- mode_lecture(h, b)
+      list(mode, paste(doc_to_lines(h, b, mode), collapse = "\n"), annoter_html(h, b, termes), NA_character_)
+    }, error = function(e) list(NA_character_, NA_character_, NA_character_, conditionMessage(e)))
+    progres(i)
+    r
+  })
+  col <- function(j) vapply(res, \(r) as.character(r[[j]]), character(1))
+  out <- docs |> select(-TEXTE_AFFICHAGE, -TEXTE) |>
+    mutate(MODE_LECTURE = col(1), TEXTE_LIGNES = col(2), HTML_ANNOTE = col(3), ERREUR_ANALYSE = col(4), DATE_DOC = DATESIGNATURE)
+  log_msg("Autres documents lus : ", nrow(out), " (", sum(!is.na(out$ERREUR_ANALYSE)), " erreur(s))")
+  out
+}
+
 # ---------------------------------------------------------------------
 # Analyse d'un document
 # ---------------------------------------------------------------------
@@ -486,8 +516,7 @@ analyser_document <- function(html, brut, cfg) {
   atb_trouves <- atb[vapply(atb, \(a) str_detect(texte_norm, paste0("\\b", a, "\\b")), logical(1))]
 
   termes_html <- c(
-    setNames(rep("dispositif", length(setdiff(termes_dispo, cfg$dispositif$lots_suivis))),
-             setdiff(termes_dispo, cfg$dispositif$lots_suivis)),
+    termes_dispositif_html(cfg),
     setNames(rep("lot", sum(!is.na(mat$LOT[mat$CIBLE]))), mat$LOT[mat$CIBLE & !is.na(mat$LOT)]),
     setNames(rep("produit", nrow(mat)), mat$CODE_PRODUIT),
     { v <- unique(na.omit(mat$VARIANTE_MOT_CLE)); setNames(rep("dispositif", length(v)), v) }

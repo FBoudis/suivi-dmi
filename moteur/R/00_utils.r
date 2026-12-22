@@ -130,9 +130,14 @@ config_defaut <- function() {
     types_intervention = data.frame(categorie = character(0), regex = character(0)),
     types_dispositif   = data.frame(categorie = character(0), regex = character(0)),
     # Bloc (HMBloc) : source optionnelle, connexion technique.connexions$bloc
-    bloc = list(actif = FALSE, secteurs = character(0), regex_article = "", regex_sonde = "\\bsonde\\b|electrode",
-                dm_associe = data.frame(categorie = character(0), regex = character(0)),
+    # articles_associes : autres articles de la même intervention, rangés par catégorie (groupe facultatif)
+    bloc = list(actif = FALSE, secteurs = character(0), regex_article = "",
+                articles_associes = data.frame(categorie = character(0), regex = character(0), groupe = character(0)),
                 references = data.frame(categorie = character(0), regex = character(0))),
+    # Autres documents du séjour (hors CRO). mode : "aucun", "comptage" (types et nombres, sans texte), "complet"
+    documents = list(mode = "aucun", type_doc_regex = ".",
+                     categories = data.frame(categorie = character(0), regex = character(0))),
+    grille = NULL,                     # grille d'audit facultative : "resomedit_tyrx"
     antibiotiques = character(0),
     rubriques_cro = NULL,
     technique = list(
@@ -152,8 +157,13 @@ lire_config <- function(chemin) {
   motifs <- brut$motifs; rubriques <- brut$rubriques_cro; types <- brut$types_intervention
   types_dispo <- brut$types_dispositif
   brut$motifs <- NULL; brut$rubriques_cro <- NULL; brut$types_intervention <- NULL; brut$types_dispositif <- NULL
-  bloc_dm <- brut$bloc$dm_associe; bloc_ref <- brut$bloc$references
-  if (!is.null(brut$bloc)) { brut$bloc$dm_associe <- NULL; brut$bloc$references <- NULL }
+  bloc_ass <- brut$bloc$articles_associes; bloc_ref <- brut$bloc$references
+  if (!is.null(brut$bloc)) { brut$bloc$articles_associes <- NULL; brut$bloc$references <- NULL }
+  doc_cat <- brut$documents$categories
+  if (!is.null(brut$documents)) brut$documents$categories <- NULL
+  if (length(brut$bloc$dm_associe) || length(brut$bloc$regex_sonde))
+    stop("bloc.dm_associe et bloc.regex_sonde sont remplaces par bloc.articles_associes ",
+         "(categorie, regex, groupe) : voir moteur/README.md.", call. = FALSE)
   cfg  <- utils::modifyList(config_defaut(), brut)
   cfg$motifs <- motifs
   cfg$types_intervention <- if (length(types)) as.data.frame(types) else config_defaut()$types_intervention
@@ -162,13 +172,12 @@ lire_config <- function(chemin) {
   cfg$bloc$secteurs <- str_trim(as.character(unlist(cfg$bloc$secteurs)))
   tab <- function(x) if (is.data.frame(x)) x else if (length(x)) as.data.frame(do.call(rbind, lapply(x, as.data.frame))) else
     data.frame(categorie = character(0), regex = character(0))
-  cfg$bloc$dm_associe <- tab(bloc_dm)
+  cfg$bloc$articles_associes <- tab(bloc_ass)
+  if (is.null(cfg$bloc$articles_associes$groupe)) cfg$bloc$articles_associes$groupe <- rep(NA_character_, nrow(cfg$bloc$articles_associes))
   cfg$bloc$references <- tab(bloc_ref)
-  cfg$bloc$regex_article <- as.character(cfg$bloc$regex_article %||% "")
-  if (cfg$bloc$actif && !nzchar(cfg$bloc$regex_article))
-    stop("bloc.actif = true demande bloc.regex_article (libelle des articles du dispositif).", call. = FALSE)
-  if (cfg$bloc$actif && (is.null(cfg$technique$connexions$bloc) || !length(cfg$bloc$secteurs)))
-    stop("bloc.actif = true demande technique.connexions.bloc et au moins un secteur (bloc.secteurs).", call. = FALSE)
+  cfg$documents$categories <- tab(doc_cat)
+  if (cfg$bloc$actif && is.null(cfg$technique$connexions$bloc))
+    stop("bloc.actif = true demande technique.connexions.bloc.", call. = FALSE)
   cfg$antibiotiques <- str_trim(as.character(unlist(cfg$antibiotiques)))
   cfg$rubriques_cro <- rubriques
 
@@ -181,6 +190,18 @@ lire_config <- function(chemin) {
   cfg$dispositif$regex_lot     <- as.character(cfg$dispositif$regex_lot %||% "")
   cfg$dispositif$tolerance_orthographe <- as.integer(cfg$dispositif$tolerance_orthographe %||% 1L)
   cfg$dispositif$recherche_approchee   <- isTRUE(cfg$dispositif$recherche_approchee)
+  # Bloc : par défaut, les articles du dispositif sont ceux dont le libellé contient une référence ou un mot-clé
+  cfg$bloc$regex_article <- as.character(cfg$bloc$regex_article %||% "")
+  if (!nzchar(cfg$bloc$regex_article)) {
+    termes <- unique(unlist(lapply(c(cfg$dispositif$codes_produit, cfg$dispositif$mots_cles), variantes_terme)))
+    cfg$bloc$regex_article <- toupper(paste(termes, collapse = "|"))
+  }
+  if (cfg$bloc$actif && !nzchar(cfg$bloc$regex_article))
+    stop("bloc.actif = true demande bloc.regex_article, ou des references / mots-cles du dispositif.", call. = FALSE)
+  # Références : par défaut, une catégorie par code produit
+  if (!nrow(cfg$bloc$references) && length(cfg$dispositif$codes_produit))
+    cfg$bloc$references <- data.frame(categorie = cfg$dispositif$codes_produit,
+                                      regex = paste0("\\b", norm_cle(cfg$dispositif$codes_produit)))
   cfg$entree$iep               <- str_trim(as.character(unlist(cfg$entree$iep)))
   cfg$perimetre$date_debut     <- as.Date(cfg$perimetre$date_debut %||% NA)
   cfg$perimetre$date_fin       <- as.Date(cfg$perimetre$date_fin %||% NA)
@@ -190,6 +211,9 @@ lire_config <- function(chemin) {
   cfg$rubriques_cro            <- as.data.frame(cfg$rubriques_cro)
   cfg
 }
+
+# Un terme accentué est aussi cherché sans accent (« prothèse », « prothese »)
+variantes_terme <- function(t) unique(c(t, stri_trans_general(t, "Latin-ASCII")))
 
 regex_valide <- function(x) {
   !inherits(try(grepl(x, "test", perl = TRUE), silent = TRUE), "try-error")
@@ -206,15 +230,16 @@ valider_config <- function(cfg) {
   if (length(bad_lpp)) err <- c(err, paste0("Codes LPP invalides (7 chiffres attendus) : ", paste(bad_lpp, collapse = ", ")))
 
   termes <- c(d$codes_produit, d$mots_cles, d$lots_suivis)
-  bad_t <- termes[!str_detect(termes, "^[A-Za-z0-9][A-Za-z0-9 _-]*$")]
+  bad_t <- termes[!str_detect(termes, "^[\\p{L}0-9][\\p{L}0-9 '_-]*$")]
   if (length(bad_t)) err <- c(err, paste0("Codes produit / mots-clés / lots : caractères non autorisés dans ", paste(bad_t, collapse = ", ")))
 
   a_iep <- length(e$iep) > 0 || !is.null(e$fichier_iep)
   a_lpp <- isTRUE(e$lpp) && length(d$codes_lpp) > 0
   a_cro <- isTRUE(e$cro) && length(d$mots_cles) > 0
   if (isTRUE(e$cro) && !length(d$mots_cles)) err <- c(err, "Porte CRO activée sans mot-clé : renseigner dispositif.mots_cles.")
-  if (!a_iep && !a_lpp && !a_cro) err <- c(err, "Aucune porte d'entrée exploitable : fournir des IEP, des codes LPP ou des termes à chercher dans les CRO.")
-  if (isTRUE(e$lpp) && length(d$codes_lpp) == 0 && !a_iep && !a_cro) err <- c(err, "Entrée LPP cochée sans code LPP.")
+  a_bloc <- isTRUE(cfg$bloc$actif)
+  if (!a_iep && !a_lpp && !a_cro && !a_bloc) err <- c(err, "Aucune porte d'entrée exploitable : fournir des IEP, des codes LPP, des termes à chercher dans les CRO ou activer le bloc.")
+  if (isTRUE(e$lpp) && length(d$codes_lpp) == 0 && !a_iep && !a_cro && !a_bloc) err <- c(err, "Entrée LPP cochée sans code LPP.")
   if (!is.null(e$fichier_iep) && !file.exists(e$fichier_iep)) err <- c(err, paste0("Fichier d'IEP introuvable : ", e$fichier_iep))
 
   if (!regex_valide(p$type_doc_regex))       err <- c(err, "Expression des types de documents invalide.")
@@ -230,6 +255,17 @@ valider_config <- function(cfg) {
       bad_m <- cfg$motifs$categorie[!vapply(cfg$motifs$regex, regex_valide, logical(1))]
       if (length(bad_m)) err <- c(err, paste0("Motifs : expression invalide pour ", paste(bad_m, collapse = ", ")))
     }
+  }
+
+  if (!cfg$documents$mode %in% c("aucun", "comptage", "complet"))
+    err <- c(err, "documents.mode : aucun, comptage ou complet attendu.")
+  if (!regex_valide(cfg$documents$type_doc_regex)) err <- c(err, "documents.type_doc_regex invalide.")
+  if (!is.null(cfg$grille) && !cfg$grille %in% names(GRILLES))
+    err <- c(err, paste0("Grille inconnue : ", cfg$grille, " (disponibles : ", paste(names(GRILLES), collapse = ", "), ")."))
+  for (nom in c("articles_associes", "references")) {
+    t <- cfg$bloc[[nom]]
+    if (nrow(t) && !all(c("categorie", "regex") %in% names(t))) err <- c(err, paste0("bloc.", nom, " : colonnes categorie et regex attendues."))
+    else for (x in t$regex) if (!regex_valide(x)) err <- c(err, paste0("bloc.", nom, " : expression invalide : ", x))
   }
 
   if (length(err)) stop("Configuration invalide :\n- ", paste(err, collapse = "\n- "), call. = FALSE)
@@ -392,7 +428,11 @@ assurer_colonnes <- function(df, colonnes) {
 # Rapprochement par IEP et proximité de dates : pour chaque ligne de x,
 # la ligne de y la plus proche (|écart| <= tolérance). Renvoie x enrichi.
 rapprocher_dates <- function(x, y, date_x, date_y, tol, suffixe_ecart = "ECART_JOURS") {
-  if (is.null(y) || nrow(y) == 0 || nrow(x) == 0) return(x |> mutate(!!suffixe_ecart := NA_real_))
+  if (is.null(y) || nrow(y) == 0 || nrow(x) == 0) {
+    # rien à rapprocher : x garde les colonnes de y (vides), attendues par la suite du traitement
+    for (col in setdiff(names(y), names(x))) x[[col]] <- rep(y[[col]][NA_integer_], nrow(x))
+    return(x |> mutate(!!suffixe_ecart := rep(NA_real_, nrow(x))))
+  }
   x <- x |> mutate(.idx = row_number())
   m <- x |>
     select(.idx, IEP, .dx = all_of(date_x)) |>

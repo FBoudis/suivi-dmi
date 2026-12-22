@@ -1,6 +1,6 @@
 -- @id: hmbloc_articles
 -- Traçabilité des articles posés (HMBloc GART_LOTS + catalogue GARTICLE) pour les interventions de la période
--- où un article du dispositif a été tracé : enveloppe, boîtier, sondes... avec lot et quantité.
+-- où un article du dispositif a été tracé (dispositif et articles associés), avec lot et quantité.
 -- ATTENTION : GART_LOTS contient nom, prénom, IPP du patient et nom du prescripteur. Ces colonnes ne sont
 -- JAMAIS sélectionnées ici ; le lien au séjour passe par FSI_ID (table des interventions).
 select

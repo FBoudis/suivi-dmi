@@ -21,6 +21,14 @@ grappes_dates <- function(d, tol) {
   g
 }
 
+# Toutes les catégories d'un tableau categorie / regex reconnues dans chaque clé, séparées par « / »
+categories_reconnues <- function(cles, tableau) {
+  vapply(cles, function(k) {
+    hit <- tableau$categorie[vapply(tableau$regex, \(r) str_detect(k, regex(r, ignore_case = TRUE)), logical(1))]
+    if (length(hit)) paste(unique(hit), collapse = " / ") else NA_character_
+  }, character(1), USE.NAMES = FALSE)
+}
+
 construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours, patients, cfg, bloc = NULL) {
   tol   <- cfg$regles$tolerance_jours
   codes <- cfg$dispositif$codes_lpp
@@ -289,8 +297,8 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   # -------------------------------------------------------------------
   cols_bloc <- c("FSI_ID_RETENU", "ACTE_BLOC", "TYPE_INTERVENTION_BLOC", "TYPE_DISPOSITIF_BLOC", "SEPTICITE_BLOC",
                  "REPRISE_BLOC", "IMC_BLOC", "DUREE_BLOC_MIN", "ECART_POSE_BLOC",
-                 "REFERENCE_BLOC", "NB_DISPOSITIF_BLOC", "LOT_BLOC", "DM_ASSOCIE_BLOC", "BOITIERS_BLOC",
-                 "NB_SONDES_BLOC", "NB_ARTICLES_BLOC", "TOUS_ARTICLES_AVEC_LOT_BLOC")
+                 "REFERENCE_BLOC", "NB_DISPOSITIF_BLOC", "LOT_BLOC", "ARTICLES_ASSOCIES_BLOC", "NB_ARTICLES_ASSOCIES_BLOC", "AUTRES_ARTICLES_BLOC",
+                 "NB_ARTICLES_BLOC", "TOUS_ARTICLES_AVEC_LOT_BLOC")
   if (!is.null(bloc_i) && nrow(bloc_i)) {
     pertinent <- function(a) {
       r <- c(cfg$types_intervention$regex, cfg$types_dispositif$regex)
@@ -331,9 +339,10 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
         REFERENCE_BLOC = na_if(paste(unique(na.omit(CATEGORIE_ARTICLE[ROLE == "Dispositif"])), collapse = " / "), ""),
         NB_DISPOSITIF_BLOC = sum(ARTL_QTE[ROLE == "Dispositif"]),
         LOT_BLOC = na_if(paste(unique(na.omit(ARTL_NUMLOT[ROLE == "Dispositif"])), collapse = ", "), ""),
-        DM_ASSOCIE_BLOC = na_if(paste(unique(na.omit(CATEGORIE_ARTICLE[ROLE == "Boitier"])), collapse = " / "), ""),
-        BOITIERS_BLOC = na_if(paste(unique(na.omit(ART_LIBELLE[ROLE == "Boitier"])), collapse = " / "), ""),
-        NB_SONDES_BLOC = sum(ARTL_QTE[ROLE == "Sonde"]),
+        # catégories reconnues, et libellés bruts de tous les articles autres que le dispositif
+        ARTICLES_ASSOCIES_BLOC = na_if(paste(unique(na.omit(CATEGORIE_ARTICLE[ROLE == "Associe"])), collapse = " / "), ""),
+        NB_ARTICLES_ASSOCIES_BLOC = sum(ARTL_QTE[ROLE == "Associe"]),
+        AUTRES_ARTICLES_BLOC = na_if(paste(unique(na.omit(ART_LIBELLE[ROLE != "Dispositif"])), collapse = " / "), ""),
         NB_ARTICLES_BLOC = n(),
         TOUS_ARTICLES_AVEC_LOT_BLOC = all(!is.na(ARTL_NUMLOT) | !is.na(ARTL_NUMSER)),
         .groups = "drop") else NULL
@@ -344,11 +353,11 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     for (c in cols_bloc) poses[[c]] <- NA
   }
   poses <- poses |> mutate(across(any_of(c("IMC_BLOC", "DUREE_BLOC_MIN", "REPRISE_BLOC", "NB_DISPOSITIF_BLOC",
-                                           "NB_SONDES_BLOC", "NB_ARTICLES_BLOC")), as.numeric),
+                                           "NB_ARTICLES_ASSOCIES_BLOC", "NB_ARTICLES_BLOC")), as.numeric),
                            across(any_of(c("ECART_POSE_BLOC")), as.integer),
                            across(any_of(c("TOUS_ARTICLES_AVEC_LOT_BLOC")), as.logical),
                            across(any_of(setdiff(cols_bloc, c("IMC_BLOC", "DUREE_BLOC_MIN", "REPRISE_BLOC", "NB_DISPOSITIF_BLOC",
-                                                             "NB_SONDES_BLOC", "NB_ARTICLES_BLOC", "ECART_POSE_BLOC",
+                                                             "NB_ARTICLES_ASSOCIES_BLOC", "NB_ARTICLES_BLOC", "ECART_POSE_BLOC",
                                                              "TOUS_ARTICLES_AVEC_LOT_BLOC"))), as.character))
 
   # -------------------------------------------------------------------
@@ -436,17 +445,17 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
   # -------------------------------------------------------------------
   lots <- function(x) lapply(str_split(toupper(coalesce(x, "")), ",\\s*"), \(v) sort(unique(v[nzchar(v)])))
   lb <- lots(poses$LOT_BLOC); lc <- lots(poses$LOT_CRO)
-  taille <- function(x) case_when(str_detect(coalesce(x, ""), "6133|grande") ~ "grande",
-                                  str_detect(coalesce(x, ""), "6122|moyenne") ~ "moyenne", TRUE ~ NA_character_)
-  tb <- taille(poses$REFERENCE_BLOC); tc <- taille(poses$CODE_PRODUIT_CRO)
+  # Référence : le CRO est classé avec les mêmes règles que le bloc (bloc.references), puis comparaison des catégories
+  k_cro <- norm_cle(paste(coalesce(poses$CODE_PRODUIT_CRO, ""), coalesce(poses$LIBELLE_PRODUIT_CRO, "")))
+  poses$REFERENCE_CRO <- categories_reconnues(k_cro, cfg$bloc$references)
+  refs <- function(x) lapply(str_split(coalesce(x, ""), fixed(" / ")), \(v) intersect(v, cfg$bloc$references$categorie))
+  comparer <- function(b, c) if (!length(b) && !length(c)) NA_character_ else
+    if (!length(c)) "Bloc seul" else if (!length(b)) "CRO seul" else
+    if (setequal(b, c)) "Concordant" else if (length(intersect(b, c))) "Partiel" else "Discordant"
   nb_bloc <- suppressWarnings(as.numeric(poses$NB_DISPOSITIF_BLOC)); qte <- suppressWarnings(as.numeric(poses$QTE_LPP))
   poses <- poses |> mutate(
-    CONCORDANCE_LOT_BLOC_CRO = mapply(\(b, c) if (!length(b) && !length(c)) NA_character_ else
-                                          if (!length(c)) "Bloc seul" else if (!length(b)) "CRO seul" else
-                                          if (setequal(b, c)) "Concordant" else
-                                          if (length(intersect(b, c))) "Partiel" else "Discordant", lb, lc),
-    CONCORDANCE_REF_BLOC_CRO = case_when(is.na(tb) & is.na(tc) ~ NA_character_, is.na(tc) ~ "Bloc seul",
-                                         is.na(tb) ~ "CRO seul", tb == tc ~ "Concordant", TRUE ~ "Discordant"),
+    CONCORDANCE_LOT_BLOC_CRO = as.character(unlist(mapply(comparer, lb, lc))),
+    CONCORDANCE_REF_BLOC_CRO = as.character(unlist(mapply(comparer, refs(REFERENCE_BLOC), refs(REFERENCE_CRO)))),
     CONCORDANCE_POSE_FACTURE = case_when(is.na(nb_bloc) & is.na(qte) ~ NA_character_,
                                          is.na(nb_bloc) ~ "Facture, non trace au bloc",
                                          is.na(qte) ~ "Pose au bloc, non facture",
@@ -474,7 +483,7 @@ construire_poses <- function(inclusion, lpp, cro, interventions, actes, sejours,
     relocate(POSE_ID, IPP, IEP, DATE_POSE, STATUT_POSE, TRACE_BLOC, SOURCES_POSE, AGE_POSE, CLASSE_AGE, SEXE,
              GHM, RACINE_GHM, DP_RSS, DR_RSS, ACTE_CLASSANT_PRINCIPAL, LIBELLE_ACTE_PRINCIPAL, MOTIF_CATEGORIE,
              LOT_CRO, LOT_SUIVI, CONFIANCE_LOT, RAISON_CONFIANCE_LOT, TYPE_INTERVENTION_POSE, SOURCE_TYPE_INTERVENTION,
-             ACTE_BLOC, REFERENCE_BLOC, NB_DISPOSITIF_BLOC, LOT_BLOC, DM_ASSOCIE_BLOC, NB_SONDES_BLOC,
+             ACTE_BLOC, REFERENCE_BLOC, NB_DISPOSITIF_BLOC, LOT_BLOC, ARTICLES_ASSOCIES_BLOC, NB_ARTICLES_ASSOCIES_BLOC,
              CONCORDANCE_LOT_BLOC_CRO, CONCORDANCE_REF_BLOC_CRO, CONCORDANCE_POSE_FACTURE,
              TYPE_DISPOSITIF_BLOC, TYPE_INTERVENTION_CRO, ACTE_CRO,
              AUTRES_DMI_LPP, AUTRES_DMI_CRO, ANTIBIOTIQUES_CRO, TEMPS_SCOPIE) |>

@@ -129,7 +129,6 @@
       "RYTHMOLOGIE"
     ],
     "regex_article": "TYRX|TREILLIS.*ANTIBAC",
-    "regex_sonde": "\\bsonde\\b|electrode",
     "references": [
       {
         "categorie": "Enveloppe antibac TYRX grande taille 7,4 x 8,5 cm cm réf CMRM6133INT",
@@ -140,38 +139,51 @@
         "regex": "cmrm6122|treillis moyen|6 3 ?cm"
       }
     ],
-    "dm_associe": [
+    "articles_associes": [
+      {
+        "categorie": "Sonde",
+        "regex": "\\bsonde\\b|electrode",
+        "groupe": "Sonde"
+      },
       {
         "categorie": "Stimulateur simple chambre",
-        "regex": "^(?!.*micra).*\\b(pm|stimulateur)\\b.*\\b(sple|simple) ch"
+        "regex": "^(?!.*micra).*\\b(pm|stimulateur)\\b.*\\b(sple|simple) ch",
+        "groupe": "Boitier"
       },
       {
         "categorie": "Stimulateur double chambre",
-        "regex": "\\b(pm|stimulateur)\\b.*\\b(dble|double) ch"
+        "regex": "\\b(pm|stimulateur)\\b.*\\b(dble|double) ch",
+        "groupe": "Boitier"
       },
       {
         "categorie": "Stimulateur triple chambre",
-        "regex": "\\b(pm|stimulateur)\\b.*\\btriple ch|crt ?p\\b"
+        "regex": "\\b(pm|stimulateur)\\b.*\\btriple ch|crt ?p\\b",
+        "groupe": "Boitier"
       },
       {
         "categorie": "Défibrillateur simple chambre",
-        "regex": "\\b(def|dai)\\b.*\\b(sple|simple) ch"
+        "regex": "\\b(def|dai)\\b.*\\b(sple|simple) ch",
+        "groupe": "Boitier"
       },
       {
         "categorie": "Défibrillateur double chambre",
-        "regex": "\\b(def|dai)\\b.*\\b(dble|double) ch"
+        "regex": "\\b(def|dai)\\b.*\\b(dble|double) ch",
+        "groupe": "Boitier"
       },
       {
         "categorie": "Défibrillateur triple chambre",
-        "regex": "\\b(def|dai)\\b.*\\btriple ch|crt ?d\\b"
+        "regex": "\\b(def|dai)\\b.*\\btriple ch|crt ?d\\b",
+        "groupe": "Boitier"
       },
       {
         "categorie": "Défibrillateur SC",
-        "regex": "\\b(def|dai)\\b.*\\bss cut\\b|s icd"
+        "regex": "\\b(def|dai)\\b.*\\bss cut\\b|s icd",
+        "groupe": "Boitier"
       },
       {
         "categorie": "STIM autre",
-        "regex": "micra|sans sonde|capsule"
+        "regex": "micra|sans sonde|capsule",
+        "groupe": "Boitier"
       }
     ]
   },
@@ -186,6 +198,12 @@
     "amoxicilline",
     "rifampicine"
   ],
+  "documents": {
+    "mode": "comptage",
+    "type_doc_regex": ".",
+    "categories": []
+  },
+  "grille": "resomedit_tyrx",
   "technique": {
     "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
     "dossier_sortie": "../03_LIVRABLES/moteur",

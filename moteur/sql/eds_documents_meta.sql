@@ -1,5 +1,5 @@
 -- @id: eds_documents_meta
--- Documents opératoires des séjours de la population : métadonnées seules (sans CLOB)
+-- Documents (CRO, ou tous types selon :TYPE_DOC_REGEX:) des séjours de la population : métadonnées seules (sans CLOB)
 select distinct
     ee.id_entrepot,
     esm.iep,

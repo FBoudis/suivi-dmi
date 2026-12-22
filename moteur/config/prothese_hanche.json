@@ -1,0 +1,72 @@
+{
+  "dispositif": {
+    "nom": "Prothèse de hanche",
+    "codes_lpp": [],
+    "codes_produit": [],
+    "mots_cles": [
+      "prothèse totale de hanche",
+      "prothèse de hanche",
+      "cotyle"
+    ]
+  },
+  "entree": {
+    "iep": [],
+    "fichier_iep": null,
+    "lpp": true,
+    "cro": true
+  },
+  "perimetre": {
+    "date_debut": "2026-01-01",
+    "date_fin": "2026-12-31",
+    "type_doc_regex": "^CRO",
+    "exclure_opposition": false
+  },
+  "bloc": {
+    "actif": true,
+    "secteurs": [],
+    "regex_article": "COTYLE|CUPULE",
+    "references": [],
+    "articles_associes": [
+      {
+        "categorie": "Tige fémorale",
+        "regex": "\\btige\\b.*\\b(fem|hanche)"
+      },
+      {
+        "categorie": "Tête fémorale",
+        "regex": "\\btete\\b"
+      },
+      {
+        "categorie": "Insert",
+        "regex": "\\binsert\\b"
+      },
+      {
+        "categorie": "Ciment",
+        "regex": "\\bciment\\b"
+      }
+    ]
+  },
+  "documents": {
+    "mode": "comptage",
+    "type_doc_regex": ".",
+    "categories": []
+  },
+  "grille": null,
+  "technique": {
+    "dbconnect_path": "D:/PackagesR/DBConnect2/main.r",
+    "dossier_sortie": "../03_LIVRABLES/moteur",
+    "connexions": {
+      "eds": "eds",
+      "cora": "cora",
+      "bloc": {
+        "fonction": "getOracleConnectionCustom",
+        "arguments": [
+          "eds",
+          "env:HMBLOC_USER",
+          "env:HMBLOC_MDP"
+        ]
+      }
+    },
+    "chunk_documents": 50,
+    "workers": 1
+  }
+}

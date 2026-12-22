@@ -36,6 +36,7 @@ exporter <- function(tables, dossier_job, cfg, ecrire_parquet) {
     Materiel_CRO  = tables$materiel,
     Actes_pose = tables$actes_pose,
     Documents  = sans_html(tables$documents),
+    Types_documents = tables$types_documents,
     Sejours    = tables$sejours,
     LPP        = tables$lpp
   )

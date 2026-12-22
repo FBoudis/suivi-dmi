@@ -29,7 +29,7 @@ controles <- function(res, cro, actes, inclusion, cfg, nb_opposition = 0) {
     ctl(p |> filter(SOURCE_CRO, !LOT_RETROUVE), "pose", "Lot non retrouve dans le CRO", "Extraction code produit -> lot sans resultat"),
     ctl(p |> filter(CONCORDANCE_LOT_BLOC_CRO %in% c("Discordant", "Partiel")), "pose", "Lot bloc / CRO discordant",
         "Le lot trace au bloc differe du lot ecrit dans le CRO"),
-    ctl(p |> filter(CONCORDANCE_REF_BLOC_CRO %in% "Discordant"), "pose", "Taille d'enveloppe bloc / CRO discordante",
+    ctl(p |> filter(CONCORDANCE_REF_BLOC_CRO %in% c("Discordant", "Partiel")), "pose", "Reference bloc / CRO discordante",
         "La reference tracee au bloc differe de celle du CRO"),
     ctl(p |> filter(CONCORDANCE_POSE_FACTURE %in% c("Facture > pose", "Facture < pose", "Pose au bloc, non facture")),
         "pose", "Facturation LPP differente de la pose", p$CONCORDANCE_POSE_FACTURE[p$CONCORDANCE_POSE_FACTURE %in%

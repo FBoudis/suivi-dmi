@@ -105,6 +105,41 @@ extraire_documents <- function(con_eds, iep, cfg) {
     distinct(ID_ENTREPOT, .keep_all = TRUE)
   log_msg("Documents operatoires : ", nrow(meta), " documents pour ", n_distinct(meta$IEP), " sejours")
 
+  lire_textes(con_eds, meta, cfg)
+}
+
+# Autres documents du séjour (tous types sauf ceux déjà lus comme CRO). Le comptage par type ne lit aucun texte.
+extraire_autres_documents <- function(con_eds, iep, cfg) {
+  if (cfg$documents$mode == "aucun") return(NULL)
+  meta <- requete(con_eds, charger_sql("eds_documents_meta", ":TYPE_DOC_REGEX:" = sql_str(cfg$documents$type_doc_regex)), ":IEP:", iep)
+  meta <- assurer_colonnes(meta, list(
+    ID_ENTREPOT = NA_character_, IEP = NA_character_, IPP = NA_character_, TYPE_DOC = NA_character_,
+    TITRE = NA_character_, CODE_UF = NA_character_, DATESIGNATURE = as.POSIXct(NA)
+  )) |>
+    mutate(across(c(ID_ENTREPOT, IEP, IPP, TYPE_DOC, TITRE, CODE_UF), as.character), DATESIGNATURE = en_date(DATESIGNATURE)) |>
+    distinct(ID_ENTREPOT, .keep_all = TRUE)
+  types <- meta |>
+    mutate(LU_COMME_CRO = str_detect(coalesce(TYPE_DOC, ""), cfg$perimetre$type_doc_regex)) |>
+    group_by(TYPE_DOC, LU_COMME_CRO) |>
+    summarise(NB_DOCUMENTS = n(), NB_SEJOURS = n_distinct(IEP), .groups = "drop") |>
+    arrange(desc(NB_DOCUMENTS))
+  log_msg("Documents du sejour : ", nrow(meta), " documents, ", nrow(types), " types pour ", n_distinct(meta$IEP), " sejours")
+  for (i in seq_len(min(nrow(types), 40)))
+    log_msg("  ", types$TYPE_DOC[i], " : ", types$NB_DOCUMENTS[i], " documents, ", types$NB_SEJOURS[i], " sejours")
+  autres <- meta |> filter(!str_detect(coalesce(TYPE_DOC, ""), cfg$perimetre$type_doc_regex)) |>
+    mutate(CATEGORIE_DOC = categorie_document(TYPE_DOC, TITRE, cfg))
+  list(types = types,
+       documents = if (cfg$documents$mode == "complet") lire_textes(con_eds, autres, cfg) else NULL)
+}
+
+# Rangement dans l'explorateur : première catégorie reconnue (type puis titre), sinon le type de l'entrepôt
+categorie_document <- function(type, titre, cfg) {
+  k <- norm_cle(paste(coalesce(type, ""), coalesce(titre, "")))
+  coalesce(premiere_categorie(k, cfg$documents$categories), type)
+}
+
+# Texte et HTML des documents d'une table de métadonnées
+lire_textes <- function(con_eds, meta, cfg) {
   # 2) Texte et HTML (CLOB) par petits paquets de documents
   textes <- requete(con_eds, charger_sql("eds_documents_texte"), ":ID_DOC:", meta$ID_ENTREPOT,
                     chunk = cfg$technique$chunk_documents)
@@ -161,7 +196,7 @@ lire_document_morceaux <- function(id, con_eds) {
 extraire_bloc <- function(con_bloc, cfg) {
   scal <- list(":DATE_DEBUT:"    = sql_date(as.Date(cfg$perimetre$date_debut) - cfg$regles$tolerance_jours),
                ":DATE_FIN:"      = sql_date(as.Date(cfg$perimetre$date_fin) + cfg$regles$tolerance_jours),
-               ":SECTEURS:"      = paste(sql_str(cfg$bloc$secteurs), collapse = ", "),
+               ":SECTEURS:"      = if (length(cfg$bloc$secteurs)) paste(sql_str(cfg$bloc$secteurs), collapse = ", ") else "''",
                ":REGEX_ARTICLE:" = sql_str(toupper(cfg$bloc$regex_article)))
   interv <- requete(con_bloc, do.call(charger_sql, c(list("hmbloc_interventions"), scal)))
   interv <- assurer_colonnes(interv, list(IEP = NA_character_, FSI_ID = NA_character_, FSI_DATEDEBUT = as.POSIXct(NA),
@@ -183,23 +218,35 @@ extraire_bloc <- function(con_bloc, cfg) {
     distinct(ARTL_OID, .keep_all = TRUE)
   art <- classer_articles(art, cfg)
 
-  log_msg("Bloc (HMBloc) : ", nrow(interv), " interventions (", paste(cfg$bloc$secteurs, collapse = ", "),
-          " + tracees), ", n_distinct(art$FSI_ID[art$ROLE == "Dispositif"]), " avec le dispositif trace, ",
+  log_msg("Bloc (HMBloc) : ", nrow(interv), " interventions (", paste(c(cfg$bloc$secteurs, "tracees"), collapse = " + "),
+          "), ", n_distinct(art$FSI_ID[art$ROLE == "Dispositif"]), " avec le dispositif trace, ",
           nrow(art), " articles")
   list(interventions = interv, articles = art)
 }
 
-# Rôle de chaque article tracé : dispositif suivi, boîtier (catégorie de la grille), sonde, autre.
+# Première ligne d'un tableau categorie / regex reconnue dans chaque clé (NA si aucune)
+premiere_categorie <- function(cles, tableau, colonne = "categorie") {
+  out <- rep(NA_character_, length(cles))
+  for (i in seq_len(nrow(tableau))) {
+    vu <- is.na(out) & str_detect(cles, regex(tableau$regex[i], ignore_case = TRUE))
+    out[vu] <- as.character(tableau[[colonne]][i])
+  }
+  out
+}
+
+# Rôle de chaque article tracé : dispositif suivi, article associé (catégorie configurée), autre.
+# GROUPE_ARTICLE regroupe des catégories (facultatif, ex. toutes les catégories de boîtiers).
 classer_articles <- function(art, cfg) {
-  if (!nrow(art)) return(art |> mutate(ROLE = character(0), CATEGORIE_ARTICLE = character(0)))
-  k <- norm_cle(art$ART_LIBELLE)
-  cible <- str_detect(toupper(coalesce(art$ART_LIBELLE, "")), regex(cfg$bloc$regex_article))
-  sonde <- str_detect(k, regex(cfg$bloc$regex_sonde %||% "\\bsonde\\b|electrode"))
-  cat_boitier <- vapply(k, \(x) categoriser_motif(x, cfg$bloc$dm_associe), character(1))
-  cat_ref     <- vapply(k, \(x) categoriser_motif(x, cfg$bloc$references), character(1))
+  if (!nrow(art)) return(art |> mutate(ROLE = character(0), CATEGORIE_ARTICLE = character(0), GROUPE_ARTICLE = character(0)))
+  k <- norm_cle(coalesce(art$ART_LIBELLE, ""))
+  ass <- cfg$bloc$articles_associes
+  ass$.N <- as.character(seq_len(nrow(ass)))
+  n_ass <- as.integer(premiere_categorie(k, ass, ".N"))
   art |> mutate(
-    ROLE = case_when(cible ~ "Dispositif", sonde ~ "Sonde",
-                     !cat_boitier %in% c(NA, "Non categorise") ~ "Boitier", TRUE ~ "Autre"),
-    CATEGORIE_ARTICLE = case_when(ROLE == "Dispositif" ~ unname(cat_ref),
-                                  ROLE == "Boitier" ~ unname(cat_boitier), TRUE ~ NA_character_))
+    ROLE = case_when(str_detect(toupper(coalesce(ART_LIBELLE, "")), regex(cfg$bloc$regex_article, ignore_case = TRUE)) ~ "Dispositif",
+                     !is.na(n_ass) ~ "Associe", TRUE ~ "Autre"),
+    # référence non reconnue : le libellé du catalogue, jamais une valeur inventée
+    CATEGORIE_ARTICLE = case_when(ROLE == "Dispositif" ~ coalesce(premiere_categorie(k, cfg$bloc$references), ART_LIBELLE),
+                                  ROLE == "Associe" ~ as.character(ass$categorie)[n_ass], TRUE ~ NA_character_),
+    GROUPE_ARTICLE = if_else(ROLE == "Associe", as.character(ass$groupe)[n_ass], NA_character_))
 }

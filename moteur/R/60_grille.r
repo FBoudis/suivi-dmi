@@ -69,20 +69,24 @@ dm_concerne <- function(indication, dm_associe) {
     TRUE ~ NA_character_)
 }
 
-construire_grille <- function(poses, cfg) {
+grille_resomedit_tyrx <- function(poses, cfg, bloc_articles = NULL) {
   if (is.null(poses) || !nrow(poses)) return(tibble())
-  p <- poses |> filter(!is.na(DATE_POSE))
+  # Boîtiers et sondes : groupes « Boitier » et « Sonde » de bloc.articles_associes
+  resume <- if (!is.null(bloc_articles) && nrow(bloc_articles)) bloc_articles |>
+    group_by(FSI_ID_RETENU = FSI_ID) |>
+    summarise(DM_ASSOCIE = na_if(paste(unique(CATEGORIE_ARTICLE[GROUPE_ARTICLE %in% "Boitier"]), collapse = " / "), ""),
+              NB_SONDES = sum(ARTL_QTE[GROUPE_ARTICLE %in% "Sonde"]), .groups = "drop") else
+    tibble(FSI_ID_RETENU = character(0), DM_ASSOCIE = character(0), NB_SONDES = numeric(0))
+  p <- poses |> filter(!is.na(DATE_POSE)) |> left_join(resume, by = "FSI_ID_RETENU")
   col <- function(nm, defaut = NA) if (nm %in% names(p)) p[[nm]] else rep(defaut, nrow(p))
 
   qte_lpp   <- suppressWarnings(as.numeric(col("QTE_LPP")))
   racine    <- coalesce(col("RACINE_GHM"), "")
-  dm        <- col("DM_ASSOCIE_BLOC")
+  dm        <- col("DM_ASSOCIE")
   type_bloc <- col("TYPE_INTERVENTION_BLOC")
   boitiers  <- ifelse(is.na(dm), 0, str_count(dm, " / ") + 1)
-  sondes    <- suppressWarnings(as.numeric(col("NB_SONDES_BLOC")))
-  ref_cro <- case_when(str_detect(coalesce(col("CODE_PRODUIT_CRO"), ""), "6133") ~ cfg$bloc$references$categorie[1],
-                       str_detect(coalesce(col("CODE_PRODUIT_CRO"), ""), "6122") ~ cfg$bloc$references$categorie[2],
-                       TRUE ~ NA_character_)
+  sondes    <- suppressWarnings(as.numeric(col("NB_SONDES")))
+  ref_cro <- col("REFERENCE_CRO")
 
   ind  <- indication_grille(type_bloc, dm)
   doute <- verifier_indication(type_bloc, boitiers, sondes)
@@ -136,3 +140,6 @@ construire_grille <- function(poses, cfg) {
     `Conformité 1` == "CONFORME" & `Conformité 2` == "CONFORME" ~ "A completer (conformite 3 et tracabilite)",
     TRUE ~ "Non"))
 }
+
+# Grilles disponibles (clé « grille » de la configuration). Le moteur n'en produit aucune par défaut.
+GRILLES <- list(resomedit_tyrx = grille_resomedit_tyrx)

@@ -33,7 +33,7 @@ entree_lpp <- function(con_cora, cfg) {
 
 # Requête Oracle Text : chaque terme entre accolades (échappe le tiret, recherche exacte)
 requete_texte <- function(termes, approchee = FALSE) {
-  termes <- unique(termes[nzchar(termes)])
+  termes <- unique(unlist(lapply(termes[nzchar(termes)], variantes_terme)))
   # fuzzy Oracle Text pour les mots simples (≥ 4 lettres) : retrouve tyrex, tyrxx... ; exact sinon (tyr-x)
   un <- function(t) if (approchee && str_detect(t, "^[A-Za-z0-9]{4,}$")) paste0("fuzzy({", t, "}, 60, 100, weight)") else paste0("{", t, "}")
   paste0("q'[", paste(vapply(termes, un, character(1)), collapse = " OR "), "]'")

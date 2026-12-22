@@ -46,9 +46,9 @@ verif(grepl("Defibrillateur endocavitaire", pose("900001")$TYPE_DISPOSITIF_BLOC)
       "900001 : type de dispositif (defibrillateur endocavitaire)")
 verif(pose("900001")$DUREE_BLOC_MIN == 50 && pose("900001")$IMC_BLOC == 26.1, "900001 : duree reelle et IMC du bloc")
 verif(pose("900001")$TRACE_BLOC == "Trace au bloc" && pose("900001")$REFERENCE_BLOC == "Enveloppe antibac TYRX grande taille 7,4 x 8,5 cm cm réf CMRM6133INT" &&
-        pose("900001")$LOT_BLOC == "R220525" && pose("900001")$DM_ASSOCIE_BLOC == "Défibrillateur triple chambre",
+        pose("900001")$LOT_BLOC == "R220525" && pose("900001")$ARTICLES_ASSOCIES_BLOC == "Défibrillateur triple chambre",
       "900001 : tracabilite HMBloc (reference, lot, DM associe)")
-verif(pose("900002")$NB_SONDES_BLOC == 2 && !pose("900002")$TOUS_ARTICLES_AVEC_LOT_BLOC %in% FALSE,
+verif(pose("900002")$NB_ARTICLES_ASSOCIES_BLOC == 3 && sum(res$bloc_articles$GROUPE_ARTICLE %in% "Sonde") == 2 && !pose("900002")$TOUS_ARTICLES_AVEC_LOT_BLOC %in% FALSE,
       "900002 : sondes comptees, lot ou numero de serie pour chaque article")
 verif(pose("900003")$TRACE_BLOC == "Non trace au bloc", "900003 : pose non tracee au bloc")
 gr <- function(iep) res$grille[res$grille$IEP == iep, ][1, ]
@@ -122,5 +122,10 @@ ind <- indication_dans_texte(c("ATCD de BAV en 2010", "Mise en place d'une envel
 verif(identical(ind, "Changement de boitier pour usure (ERI)."), "indication dans le texte : hors antecedents, hors ligne du dispositif")
 verif(lt$LIGNE_TRACABILITE[6] && !lt$LIGNE_TRACABILITE[7], "tracabilite sans lot vs simple mention dans le recit")
 
+verif(sum(res$types_documents$NB_DOCUMENTS) == 4 && is.null(res$autres_documents), "documents : comptage par type, sans lecture du texte")
+cata <- jsonlite::fromJSON(file.path(dossier_tests, "..", "catalogue.json"))
+verif(all(cata$colonne %in% names(p)), "catalogue : chaque element existe dans les poses")
+
 cat("\n", if (echecs == 0) "Tous les tests passent" else paste(echecs, "echec(s)"), "\n")
 cat("Sorties :", res$dossier, "\n")
+if (echecs > 0) quit(status = 1)

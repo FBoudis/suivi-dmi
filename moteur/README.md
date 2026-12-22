@@ -70,16 +70,25 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 | `regles.dedoublonner_lpp` | une ligne par séjour x code x date (doublons 2024) | `true` |
 | `types_intervention` | tableau `categorie` / `regex` appliqué à la rubrique « Actes » du CRO (et à l'indication) -> `TYPE_INTERVENTION_CRO` | 5 catégories |
 | `types_dispositif` | tableau `categorie` / `regex` appliqué au libellé du bloc -> `TYPE_DISPOSITIF_BLOC` | stimulateur, DAI, CRT... |
-| `bloc.actif`, `bloc.secteurs` | **source n° 1** (HMBloc) : interventions des secteurs et interventions où le dispositif est tracé ; demande `technique.connexions.bloc` | `false`, `RYTHMOLOGIE` |
-| `bloc.regex_article` | libellé (catalogue `GARTICLE`) des articles du dispositif suivi | `TYRX\|TREILLIS.*ANTIBAC` |
-| `bloc.regex_sonde` | articles reconnus comme sondes | `\bsonde\b\|electrode` |
-| `bloc.references` | `categorie` / `regex` sur le libellé de l'article du dispositif -> `REFERENCE_BLOC` (libellés de la grille) | grande CMRM6133INT, moyenne CMRM6122INT |
-| `bloc.dm_associe` | `categorie` / `regex` sur le libellé des boîtiers -> `DM_ASSOCIE_BLOC` (catégories de la grille) | stimulateur / défibrillateur simple, double, triple chambre, DAI SC, STIM autre |
+| `bloc.actif`, `bloc.secteurs` | **source n° 1** (HMBloc) : interventions des secteurs (facultatifs) et interventions où le dispositif est tracé ; demande `technique.connexions.bloc` | `false`, `RYTHMOLOGIE` |
+| `bloc.regex_article` | libellé (catalogue `GARTICLE`) des articles du dispositif suivi ; par défaut, les références et mots-clés du dispositif | `TYRX\|TREILLIS.*ANTIBAC` |
+| `bloc.references` | `categorie` / `regex` sur le libellé de l'article du dispositif -> `REFERENCE_BLOC` et `REFERENCE_CRO` (mêmes règles des deux côtés) ; par défaut une catégorie par code produit | grande CMRM6133INT, moyenne CMRM6122INT |
+| `bloc.articles_associes` | autres articles de la même intervention : `categorie` / `regex` / `groupe` (facultatif) sur le libellé, première ligne reconnue retenue -> `ARTICLES_ASSOCIES_BLOC`. Remplace `bloc.regex_sonde` et `bloc.dm_associe` | groupes `Sonde` et `Boitier` (utilisés par la grille) |
+| `documents.mode` | autres documents du séjour : `aucun`, `comptage` (types et nombres, aucun texte lu) ou `complet` (texte et HTML annoté) | `comptage` |
+| `documents.type_doc_regex` | types à prendre ; distinct de `perimetre.type_doc_regex`, qui trouve les poses. Les CRO déjà lus sont exclus | `.` (tous) |
+| `documents.categories` | `categorie` / `regex` sur type et titre, pour ranger l'explorateur ; sinon le type de l'entrepôt | |
+| `grille` | grille d'audit facultative ; aucune par défaut | `resomedit_tyrx` |
 | `technique.connexions.<nom>` | un nom pour `getOracleConnection()`, ou `{"fonction": ..., "arguments": [...]}` ; un argument `env:NOM` est lu dans la variable d'environnement `NOM` (`.Renviron`), **jamais d'identifiant ni de mot de passe dans le JSON** | bloc : `getOracleConnectionCustom("eds", env:HMBLOC_USER, env:HMBLOC_MDP)` |
 | `antibiotiques` | molécules cherchées dans le CRO -> `ANTIBIOTIQUES_CRO` (antibioprophylaxie) | cefazoline, vancomycine... |
 | `motifs` | tableau `categorie` / `regex` appliqué à l'indication (texte en minuscules sans accents) | 6 catégories |
 | `rubriques_cro` | optionnel : tableau `CONCEPT` / `REGEX` des rubriques du CRO (défaut : dictionnaire de 09_parametre_audit.r) | |
 | `technique.*` | chemin DBConnect2, dossier de sortie, noms des connexions, taille des paquets de documents, `workers` | |
+
+## Ajouter un dispositif
+
+Copier `config/prothese_hanche.json` (préréglage à compléter : codes LPP et références du CHU) et renseigner au minimum
+le nom et un moyen de trouver les poses (codes LPP, mots-clés ou bloc). Le code ne change pas.
+Les colonnes à proposer dans l'interface sont décrites dans `catalogue.json` (colonne de `poses.parquet`, source, libellé).
 
 ## Règles de construction
 
@@ -111,14 +120,16 @@ et pour les sorties parquet **`nanoparquet`** (léger) ou `arrow`. `furrr` est o
 | Fichier | Grain | Contenu principal |
 |---|---|---|
 | `bloc_articles.parquet`, `bloc_interventions.parquet` | article, intervention | traçabilité HMBloc (articles posés : rôle, catégorie, lot, quantité ; sans nom ni prénom ni IPP), onglet « Articles_bloc » |
-| `grille.parquet` | pose | **grille RESOMEDIT préremplie** : colonnes et libellés de la grille, sources, raison des « à vérifier » (onglet « Grille » du classeur) ; méthode `docs/grille_audit.md` |
-| `poses.parquet` | pose | statut, `TRACE_BLOC`, sources (BLOC, LPP, CRO), traçabilité HMBloc (`REFERENCE_BLOC`, `NB_DISPOSITIF_BLOC`, `LOT_BLOC`, `DM_ASSOCIE_BLOC`, `BOITIERS_BLOC`, `NB_SONDES_BLOC`, `TOUS_ARTICLES_AVEC_LOT_BLOC`), type d'intervention retenu (`TYPE_INTERVENTION_POSE`, `SOURCE_TYPE_INTERVENTION` : bloc puis CRO), bloc (`ACTE_BLOC`, `TYPE_DISPOSITIF_BLOC`, `SEPTICITE_BLOC`, `IMC_BLOC`, `DUREE_BLOC_MIN`), lot et `CONFIANCE_LOT`, `LOT_SUIVI`, type d intervention (CRO), autres DMI facturés (`AUTRES_DMI_LPP`, libellé LPP) et tracés au CRO (`AUTRES_DMI_CRO`), antibiotiques, temps de scopie, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
+| `grille.parquet` | pose | seulement si `grille` est renseigné. **Grille RESOMEDIT préremplie** : colonnes et libellés de la grille, sources, raison des « à vérifier » (onglet « Grille » du classeur) ; méthode `docs/grille_audit.md` |
+| `poses.parquet` | pose | statut, `TRACE_BLOC`, sources (BLOC, LPP, CRO), traçabilité HMBloc (`REFERENCE_BLOC`, `NB_DISPOSITIF_BLOC`, `LOT_BLOC`, `ARTICLES_ASSOCIES_BLOC`, `AUTRES_ARTICLES_BLOC`, `TOUS_ARTICLES_AVEC_LOT_BLOC`), type d'intervention retenu (`TYPE_INTERVENTION_POSE`, `SOURCE_TYPE_INTERVENTION` : bloc puis CRO), bloc (`ACTE_BLOC`, `TYPE_DISPOSITIF_BLOC`, `SEPTICITE_BLOC`, `IMC_BLOC`, `DUREE_BLOC_MIN`), lot et `CONFIANCE_LOT`, `LOT_SUIVI`, type d intervention (CRO), autres DMI facturés (`AUTRES_DMI_LPP`, libellé LPP) et tracés au CRO (`AUTRES_DMI_CRO`), antibiotiques, temps de scopie, âge, sexe, GHM/racine/DP/DR, actes et acte classant, intervention (heures, salle, ASA, contamination), CRO, indication, motif, produit, lot, prix LPP |
 | `actes_pose.parquet` | pose x acte | code, libellé, classant, lien (intervention / même jour) |
 | `sejours.parquet` | IEP | portes d'entrée, dates, parcours UF, nb poses, nb CRO, autres DMI en sus |
 | `rss.parquet` | RSS | GHM, DP, DR, dates |
 | `lpp.parquet` | ligne LPP | tous les DMI en sus des séjours |
 | `interventions.parquet`, `actes.parquet` | | données brutes CORA de la population |
 | `documents.parquet` | CRO | métadonnées, texte reconstruit, rubriques clés, **`HTML_ANNOTE`** (affichage du CRO avec dispositif, codes produit et lot surlignés) |
+| `autres_documents.parquet` | document | `documents.mode = complet` : autres documents du séjour, `CATEGORIE_DOC`, texte et `HTML_ANNOTE`, sans interprétation |
+| `types_documents.parquet` | type de document | nombre de documents et de séjours, aucune donnée patient (aussi dans `log.txt`) |
 | `materiel.parquet` | ligne de matériel | code produit, libellé, lot, ligne source |
 | `rubriques.parquet` | rubrique de CRO | concept, libellé, valeur |
 | `liens_cro.parquet` | pose x CRO | CRO mentionnant le dispositif rattachés à chaque pose |
@@ -138,10 +149,13 @@ libellés de rubrique non reconnus (pour enrichir le dictionnaire) ; jointure r�
 
 ```
 Rscript moteur/tests/test_moteur.r
+Rscript moteur/tests/test_generique.r
 ```
 
 Faux DBConnect2 et 4 séjours fictifs couvrant les cas : LPP + CRO (HTML positionné), doublon LPP,
-lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 54 vérifications.
+lot sur la ligne suivante (texte brut), CRO sans LPP, IEP introuvable. 56 vérifications.
+Le second test lance le même moteur sur une prothèse de hanche fictive (27 vérifications) et contrôle
+qu'aucun terme propre à TYRX ne reste dans le code.
 
 ## Points à vérifier au premier lancement réel
 

@@ -57,7 +57,8 @@ d'origine (copie dans `reference/`).
 ## Tester
 
 ```
-Rscript moteur/tests/test_moteur.r          # 54 vérifications, sans base
+Rscript moteur/tests/test_moteur.r          # TYRX, 56 vérifications, sans base
+Rscript moteur/tests/test_generique.r       # autre dispositif, 27 vérifications
 ```
 
 Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test écrit des `.rds`.
@@ -114,9 +115,10 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
       documents** et lecture à droite, surlignage gardé comme preuve) ; synthèse (remplissage, accord des sources, alertes).
       Corrections, colonnes et preuves stockées à part des sorties du moteur, jamais écrasées.
 - [ ] À décider : Streamlit ou page web servie par Python (surlignage et volets difficiles en Streamlit) ; connexion (compte CHU)
-- [ ] Moteur, généralisation : tailles 6133 / 6122 (`40_poses.r`, contrôle dans `50_controles.r`), rôles boîtier / sonde
-      (`20_extraction.r`) à remplacer par des catégories d'articles associés configurables ; `60_grille.r` optionnel ;
-      extraction de tous les types de documents du séjour, avec un filtre distinct de celui qui sert à trouver les poses
+- [x] 22/12 : **moteur générique** : `bloc.articles_associes` (remplace `regex_sonde` / `dm_associe`), référence du CRO classée
+      avec `bloc.references`, `grille` facultative, autres documents du séjour (`documents.mode`), `moteur/catalogue.json`
+      (éléments proposés par l'interface), préréglage `prothese_hanche.json` à compléter (codes LPP, références)
+- [ ] À valider sur données réelles : run TYRX, puis `types_documents` (log) pour définir les catégories et passer en `complet`
 - [ ] Classification des articles par famille du catalogue (après exploration)
 - [ ] DAS + liste de diagnostics (LED, plaie, facteurs de risque) + Elixhauser -> conformité 3
 - [ ] Relecture ciblée des documents du séjour (extraits)

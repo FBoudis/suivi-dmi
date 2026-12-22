@@ -151,6 +151,16 @@ run_extraction <- function(chemin_config) {
   etape("Lecture des CRO", 65)
   cro <- analyser_documents(docs, cfg)
   rm(docs)
+  autres <- NULL
+  if (cfg$documents$mode != "aucun") {
+    etape("Autres documents du sejour (EDS)", 75)
+    # une erreur ici ne doit pas faire perdre les poses déjà lues
+    autres <- tryCatch({
+      a <- extraire_autres_documents(eds, iep, cfg)
+      a$documents <- analyser_autres_documents(a$documents, cfg)
+      a
+    }, error = function(e) { log_msg("Autres documents indisponibles : ", conditionMessage(e)); NULL })
+  }
 
   # -------------------------------------------------------------------
   # Poses, contrôles, export
@@ -173,8 +183,8 @@ run_extraction <- function(chemin_config) {
                                          sep = " = ", collapse = ", "))
 
   etape("Export", 95)
-  grille <- construire_grille(res$poses, cfg)
-  log_msg("Grille RESOMEDIT : ", nrow(grille), " poses preremplies")
+  grille <- if (!is.null(cfg$grille)) GRILLES[[cfg$grille]](res$poses, cfg, if (!is.null(bloc)) bloc$articles)
+  if (!is.null(grille)) log_msg("Grille ", cfg$grille, " : ", nrow(grille), " poses preremplies")
 
   tables <- list(
     grille        = grille,
@@ -187,6 +197,8 @@ run_extraction <- function(chemin_config) {
     interventions = interventions,
     actes         = actes,
     documents     = cro$documents,
+    autres_documents = autres$documents,
+    types_documents  = autres$types,
     materiel      = cro$materiel,
     rubriques     = cro$rubriques,
     liens_cro     = res$liens_cro,
