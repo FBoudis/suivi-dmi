@@ -73,8 +73,11 @@ Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test �
 - [x] Modèle de CRO du bloc (771 docs) : rubriques D.M.I./D.M.S./D.M.U. utilisés, scopie, médicaments... reconnues ;
       **pas de rubrique Indication** dans ce modèle -> `TYPE_INTERVENTION_CRO` (rubrique Actes)
 - [x] Poses : autres DMI du CRO, antibiotiques cités, temps de scopie ; table `completude`
-- [ ] **Résultats propres d'abord (priorité de Fabio)** : jointure CDAM (libellés d'actes vides, 980 « Aucun acte
-      classant ») ; relancer et relire `completude` et `CONFIANCE_LOT`
+- [x] Résultats propres (run du 22/12) : référentiel des actes = `CORA_CCAM.CCAM_NV` (acte classant et libellé 96 %) ;
+      colonnes vides de CORA retirées ; lot Fiable 742 / A vérifier 2 / Absent 110 (79 traçabilité sans lot, 31 récit
+      seul) / sans CRO 164 ; variantes tyrex (64), tryx (15), tirx (1) ; recherche approchée : 1482 CRO, 848 séjours
+- [ ] Constats qualité à exploiter : 146 CRO sans ligne LPP, 164 LPP sans CRO citant le dispositif (dont 154 séjours
+      sans aucun CRO dans l'entrepôt), 147 doublons LPP (2024) ; indication absente du modèle de CRO du bloc (36 %)
 - [ ] Plus tard : module **risque infectieux** (Elixhauser à partir des DAS, indicateurs configurables) ; reprise /
       infection après la pose (T82.7, poses suivantes) ; motif clinique depuis d'autres documents (courriers)
 - [ ] Application Streamlit (`app/`) **après** des résultats propres : formulaire + préréglages, lancement / suivi,
