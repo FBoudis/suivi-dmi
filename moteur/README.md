@@ -2,7 +2,7 @@
 
 Moteur générique qui, à partir d'une **liste d'IEP**, de **codes LPP** et/ou d'une **recherche dans les CRO**,
 reconstitue les **poses** d'un dispositif médical et les enrichit (séjour, RSS, actes, bloc, CRO, lot).
-Il est piloté par un fichier JSON écrit par le formulaire de l'application Streamlit ; préréglage TYRX fourni.
+Il est piloté par un fichier JSON écrit par l'application (`app/`) ; préréglage TYRX fourni.
 
 ## Arborescence
 

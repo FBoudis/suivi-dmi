@@ -9,7 +9,7 @@ Premier cas d'usage : enveloppe antibactérienne **TYRX** (LPP 3412370).
 | Dossier | Contenu |
 |---|---|
 | `moteur/` | moteur R (voir `moteur/README.md`) |
-| `app/` | application Streamlit (à venir) |
+| `app/` | application web locale, voir `app/README.md` |
 | `docs/` | synthèse de l'exploration des sources |
 | `exploration/` | requêtes d'exploration (métadonnées et comptages) |
 | `reference/` | première itération descriptive |
