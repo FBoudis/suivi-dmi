@@ -59,7 +59,7 @@ d'origine (copie dans `reference/`).
 ```
 Rscript moteur/tests/test_moteur.r          # TYRX, 58 vérifications, sans base
 Rscript moteur/tests/test_generique.r       # autre dispositif, 27 vérifications
-python app/tests/test_app.py                # application + moteur sur données fictives, 31 vérifications
+python app/tests/test_app.py                # application + moteur sur données fictives, 32 vérifications
 ```
 
 Sous Linux, lancer avec `LANG=C.UTF-8`. Sans `arrow` ni `nanoparquet`, le test écrit des `.rds`.

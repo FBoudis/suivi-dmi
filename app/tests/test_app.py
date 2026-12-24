@@ -46,6 +46,14 @@ p = lancement.preparer({"technique": {"dbconnect_path": "pirate.r"}, "entree": {
 verif(p["technique"]["dbconnect_path"] != "pirate.r" and "fichier_iep" not in p["entree"] and p["job_id"] == "j", "configuration technique imposée par le serveur")
 verif(not donnees.job_valide("..") and not donnees.job_valide("../x") and not donnees.job_valide("_audits.sqlite"), "nom de lancement contrôlé")
 
+# R est retrouvé hors de Program Files, version la plus récente d'abord
+disque = SORTIES / "disque"
+for v in ("Programmes/R/R-4.3.2", "Programmes/R/R-4.10.0", "R/R-4.4.1"):
+    (disque / v / "bin").mkdir(parents=True)
+    (disque / v / "bin" / "Rscript.exe").touch()
+trouves = chemins.r_installes([str(disque)])
+verif(len(trouves) == 3 and "R-4.10.0" in max(trouves, key=chemins._version), "R trouvé dans D:/Programmes/R, dernière version choisie")
+
 
 def lancer(preset, cols, perso=()):
     cfg = pre[preset]["config"]

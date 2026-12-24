@@ -21,7 +21,7 @@ Pour essayer sans base, avec les données fictives des tests (TYRX et prothèse 
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `SUIVI_DMI_SORTIES` | dossier des lancements et du travail de l'équipe | `technique.dossier_sortie` de `moteur/config/tyrx.json` |
-| `RSCRIPT` | chemin de Rscript | PATH, puis `C:\Program Files\R` |
+| `RSCRIPT` | chemin de Rscript (aussi lu dans `.Renviron`) | PATH, registre Windows, puis disques du poste (`D:\Programmes\R\R-4.x`) |
 | `PORT` | port local | `8765` |
 | `SUIVI_DMI_FICTIF` | `1` : données fictives, dossier de sortie séparé | |
 
@@ -54,4 +54,4 @@ Les réponses sont rattachées à la pose (IEP et date) : une relance du moteur 
 python app/tests/test_app.py
 ```
 
-Lance le vrai moteur sur données fictives (31 vérifications). Demande `httpx` en plus.
+Lance le vrai moteur sur données fictives (32 vérifications). Demande `httpx` en plus.

@@ -88,7 +88,7 @@ def preparer_config(c):
 
 
 def prereglages():
-    out = [{"id": "vide", "nom": "Page vide", "config": config_vide()}]
+    out = [{"id": "vide", "nom": "Autre dispositif", "config": config_vide()}]
     for f in sorted(chemins.PREREGLAGES.glob("*.json")):
         c = chemins.lire_json(f)
         if c:

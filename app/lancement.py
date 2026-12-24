@@ -42,7 +42,7 @@ def lancer(audit):
             raise Refus("Une extraction est déjà en cours. Attendez sa fin ou arrêtez-la.")
         r = chemins.rscript()
         if not r:
-            raise Refus("R est introuvable. Indiquez le chemin de Rscript dans la variable d'environnement RSCRIPT.")
+            raise Refus("R est introuvable sur ce poste. Ajoutez une ligne RSCRIPT=chemin/vers/Rscript.exe dans le fichier .Renviron, à la racine du projet, puis relancez.")
         nom = (audit["config"].get("dispositif") or {}).get("nom") or audit["nom"]
         job = f"{datetime.now():%Y%m%d_%H%M%S}_{_slug(nom)}"
         dossier = chemins.sorties() / job
