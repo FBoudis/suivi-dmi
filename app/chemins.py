@@ -5,7 +5,8 @@ import os
 import shutil
 from pathlib import Path
 
-RACINE = Path(__file__).resolve().parent.parent
+# abspath et non resolve() : sous Windows, resolve() remplace un lecteur réseau (U:) par son chemin réseau complet
+RACINE = Path(os.path.abspath(__file__)).parent.parent
 MOTEUR = RACINE / "moteur"
 PREREGLAGES = MOTEUR / "config"
 
@@ -37,7 +38,7 @@ def sorties():
         if mode_fictif():
             brut += "_fictif"
     p = Path(brut)
-    p = (p if p.is_absolute() else RACINE / p).resolve()
+    p = Path(os.path.abspath(p if p.is_absolute() else RACINE / p))
     p.mkdir(parents=True, exist_ok=True)
     return p
 

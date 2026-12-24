@@ -12,7 +12,8 @@ pip install -r app/requirements.txt
 python app/serveur.py
 ```
 
-Sous Windows, double-cliquer sur `app/lancer.bat`. Le navigateur s'ouvre sur http://127.0.0.1:8765.
+Sous Windows, double-cliquer sur `app/lancer.bat` : il crée au premier lancement un environnement Python réservé à
+l'application (`%LOCALAPPDATA%\suivi_dmi`), pour ne pas toucher aux versions des autres projets. Le navigateur s'ouvre sur http://127.0.0.1:8765.
 R doit être installé avec les paquets du moteur (voir `moteur/README.md`) ; les identifiants HMBloc restent dans `.Renviron`.
 
 Pour essayer sans base, avec les données fictives des tests (TYRX et prothèse de hanche) : définir `SUIVI_DMI_FICTIF=1`.
